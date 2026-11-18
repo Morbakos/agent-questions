@@ -1,5 +1,5 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import type { Answer, Question } from "@agent-questions/shared";
 import { MarkdownPipe } from "../../shared/markdown.pipe";
@@ -17,13 +17,20 @@ import { SessionState } from "./session-state";
 })
 export class SessionComponent implements OnInit {
 	private readonly route = inject(ActivatedRoute);
-	protected readonly s = inject(SessionState);
+	protected readonly session = inject(SessionState);
 
 	protected readonly declining = signal(false);
 	protected readonly reason = signal("");
 
+	private readonly markdownPipe = inject(MarkdownPipe);
+	protected readonly answerSentToAgent = computed(() =>
+		this.markdownPipe.transform(
+			`In case the agent did not receive your answers, ask him to get your answers with the following \`session_id\` : \`${this.session.session()!.id}\``,
+		),
+	);
+
 	ngOnInit(): void {
-		void this.s.init(this.route.snapshot.paramMap.get("id") ?? "");
+		void this.session.init(this.route.snapshot.paramMap.get("id") ?? "");
 	}
 
 	/** Selected options with their note (the id if the option has disappeared since a modification of the questions). */

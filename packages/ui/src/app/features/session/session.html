@@ -1,4 +1,4 @@
-@switch (s.state()) {
+@switch (session.state()) {
 	@case ("loading") {
 		<p class="page narrow muted">Loading…</p>
 	}
@@ -11,7 +11,8 @@
 	@case ("answered") {
 		<main class="page narrow">
 			<h1>Answers sent</h1>
-			<p>The agent has received your answers. You can close this tab.</p>
+			<p>The agent has received your answersession. You can close this tab.</p>
+			<p [innerHTML]="answerSentToAgent()"></p>
 		</main>
 	}
 	@case ("declined") {
@@ -21,7 +22,7 @@
 		</main>
 	}
 	@case ("closed") {
-		@if (s.session(); as session) {
+		@if (session.session(); as session) {
 			<main class="page narrow">
 				<p><a routerLink="/">← Back to the list</a></p>
 				<h1>{{ session.title }}</h1>
@@ -67,7 +68,7 @@
 		}
 	}
 	@case ("ready") {
-		@if (s.session(); as session) {
+		@if (session.session(); as session) {
 			<div class="layout">
 				<nav
 					class="outline"
@@ -79,10 +80,10 @@
 								<button
 									type="button"
 									class="outline-link"
-									[class.done]="s.done(q)"
+									[classession.done]="session.done(q)"
 									(click)="scrollTo(q.id)">
 									{{ q.header || q.id }}
-									@if (s.done(q)) {
+									@if (session.done(q)) {
 										<span aria-hidden="true"> ✓</span>
 										<span class="visually-hidden">(answered)</span>
 									}
@@ -90,39 +91,39 @@
 							</li>
 						}
 					</ol>
-					<p class="muted small">{{ s.doneCount() }} of {{ session.questions.length }} answered</p>
+					<p class="muted small">{{ session.doneCount() }} of {{ session.questionsession.length }} answered</p>
 				</nav>
 
 				<main class="questions">
 					<h1>{{ session.title }}</h1>
-					@if (s.pendingUpdate()) {
+					@if (session.pendingUpdate()) {
 						<div
 							class="notice update"
 							role="status">
 							<span
-								>The agent changed the questions. Sending is paused until you display the new
+								>The agent changed the questionsession. Sending is paused until you display the new
 								version.</span
 							>
 							<button
 								type="button"
 								class="btn primary"
-								(click)="s.applyUpdate()">
+								(click)="session.applyUpdate()">
 								Show the new questions
 							</button>
 						</div>
 					}
-					@if (s.updated()) {
+					@if (session.updated()) {
 						<p
 							class="notice"
 							role="status">
-							The agent changed the questions. Your answers were kept where possible.
+							The agent changed the questionsession. Your answers were kept where possible.
 						</p>
 					}
 					@for (q of session.questions; track q.id) {
 						<app-question
 							[question]="q"
-							[answer]="s.answerFor(q)"
-							(changed)="s.onAnswer(q.id, $event)" />
+							[answer]="session.answerFor(q)"
+							(changed)="session.onAnswer(q.id, $event)" />
 					}
 
 					<div class="actions">
@@ -130,23 +131,23 @@
 							<button
 								type="button"
 								class="btn primary"
-								[disabled]="!s.canSubmit() || s.sending()"
-								(click)="s.submit()">
-								{{ s.sending() ? "Sending…" : "Send to the agent" }}
+								[disabled]="!session.canSubmit() || session.sending()"
+								(click)="session.submit()">
+								{{ session.sending() ? "Sending…" : "Send to the agent" }}
 							</button>
-							@if (s.pendingUpdate()) {
+							@if (session.pendingUpdate()) {
 								<span class="muted small">Sending paused: the agent changed the questions</span>
 							}
-							@if (s.missing() > 0) {
-								<span class="muted small">{{ s.missing() }} required answer(s) missing</span>
+							@if (session.missing() > 0) {
+								<span class="muted small">{{ session.missing() }} required answer(s) missing</span>
 							}
-							@if (s.draftFailed()) {
+							@if (session.draftFailed()) {
 								<span
 									class="error small"
 									role="status"
 									>Draft not saved</span
 								>
-							} @else if (s.savedAt(); as t) {
+							} @else if (session.savedAt(); as t) {
 								<span class="muted small">Draft saved at {{ t | date: "HH:mm" }}</span>
 							}
 						</div>
@@ -164,8 +165,8 @@
 									<button
 										type="button"
 										class="btn danger"
-										[disabled]="s.declineSending()"
-										(click)="s.decline(reason())">
+										[disabled]="session.declineSending()"
+										(click)="session.decline(reason())">
 										Confirm decline
 									</button>
 									<button
@@ -185,7 +186,7 @@
 							</button>
 						}
 
-						@if (s.error(); as e) {
+						@if (session.error(); as e) {
 							<p
 								class="error"
 								role="alert">
