@@ -5,6 +5,7 @@ import { ApiKeyAuth } from "@app/auth/providers/api-key-auth.js";
 import { LocalAuth } from "@app/auth/providers/local-auth.js";
 import type { AppConfig } from "@app/config/config.js";
 import { setRuntimeConfig } from "@app/config/runtime-config.js";
+import { QuestionResponder } from "@app/mcp/question-responder.js";
 import { relayHintOf } from "@app/mcp/relay-hint.js";
 import { SessionsModule } from "@app/sessions/sessions.module.js";
 import { APP_VERSION } from "@app/version.js";
@@ -43,7 +44,7 @@ export class QuestionsMcpModule {
 					decorators: [Authenticate({ providers: [ApiKeyAuth, LocalAuth] })],
 				}),
 			],
-			providers: [QuestionTools],
+			providers: [QuestionResponder, QuestionTools],
 		};
 	}
 }
