@@ -12,64 +12,7 @@ import { passwordsMatch } from "../../core/validators";
 	selector: "app-invite",
 	imports: [ReactiveFormsModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	template: `
-		<main class="page narrow">
-			<h1>Welcome</h1>
-			@if (username(); as name) {
-				<p>
-					Your account <strong>{{ name }}</strong> is ready. Choose your password ({{ minLength }} characters
-					minimum).
-				</p>
-				<form
-					class="stack"
-					[formGroup]="form"
-					(ngSubmit)="submit()">
-					<label class="stack tight">
-						Password
-						<input
-							class="field"
-							type="password"
-							formControlName="password"
-							autocomplete="new-password" />
-					</label>
-					<label class="stack tight">
-						Confirmation
-						<input
-							class="field"
-							type="password"
-							formControlName="confirm"
-							autocomplete="new-password" />
-					</label>
-					@if (form.errors?.["mismatch"] && form.controls.confirm.dirty) {
-						<p
-							class="error"
-							role="alert">
-							The two passwords do not match.
-						</p>
-					}
-					@if (error(); as message) {
-						<p
-							class="error"
-							role="alert">
-							{{ message }}
-						</p>
-					}
-					<button
-						type="submit"
-						class="btn primary"
-						[disabled]="form.invalid || busy()">
-						Create my access
-					</button>
-				</form>
-			} @else if (invalid()) {
-				<p
-					class="error"
-					role="alert">
-					This invitation is invalid or has expired. Ask an administrator for a new link.
-				</p>
-			}
-		</main>
-	`,
+	templateUrl: "./invite.html",
 })
 export class InviteComponent implements OnInit {
 	private readonly api = inject(AccountsApi);

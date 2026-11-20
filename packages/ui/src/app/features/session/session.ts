@@ -10,7 +10,7 @@ import { SessionState } from "./session-state";
 @Component({
 	selector: "app-session",
 	imports: [QuestionComponent, RouterLink, DatePipe, MarkdownPipe],
-	providers: [SessionState],
+	providers: [SessionState, MarkdownPipe],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: "./session.html",
 	styleUrl: "./session.scss",

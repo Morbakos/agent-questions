@@ -43,6 +43,7 @@ The route guards are a convenience for navigation. Real access control is on the
 - Every component is standalone with `changeDetection: ChangeDetectionStrategy.OnPush` (enforced by ESLint).
 - State lives in signals. Derived state uses `computed`, side effects use `effect`.
 - Selectors use the `app` prefix (`app-question`).
+- Templates live in a separate file next to the component (`templateUrl: "./<name>.html"`), as `ng generate component` creates them; no inline `template:`. Component styles likewise go in `<name>.scss` (`styleUrl`) when there are any.
 - Templates are formatted by Prettier with one attribute per line; do not format by hand.
 - HTTP calls go through `core/api.ts` (`ApiService`) and `core/accounts-api.ts`, never directly from components.
 - Component SCSS stays in the component. `src/styles.scss` only `@use`s the partials in `src/styles/`. Markdown injected through `[innerHTML]` escapes encapsulated styles, so its rules (`.md`) stay global in `_markdown.scss`.

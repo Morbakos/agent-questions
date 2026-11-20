@@ -1,0 +1,57 @@
+<main class="page narrow">
+	<h1>Pending questions</h1>
+	@if (error()) {
+		<p
+			class="error"
+			role="alert">
+			Could not load the questions ({{ error() }}). Retrying automatically.
+		</p>
+	} @else if (!loaded()) {
+		<p
+			class="muted"
+			role="status">
+			Loading…
+		</p>
+	} @else if (sessions().length === 0) {
+		<p class="muted">No pending questions. When an agent calls <code>ask_user</code>, they will appear here.</p>
+	}
+	<ul class="session-list">
+		@for (s of sessions(); track s.id) {
+			<li>
+				<a [routerLink]="['/s', s.id]">
+					<span class="s-title">{{ s.title }}</span>
+					<span class="muted small"
+						>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }}, received
+						{{ s.createdAt | date: "MMM d, HH:mm" }}</span
+					>
+				</a>
+			</li>
+		}
+	</ul>
+
+	@if (history().length > 0) {
+		<h2 class="history-title">History</h2>
+		<ul class="session-list history-list">
+			@for (s of history(); track s.id) {
+				<li>
+					<a [routerLink]="['/s', s.id]">
+						<span class="s-title">{{ s.title }}</span>
+						<span class="muted small"
+							>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }},
+							{{ s.status === "declined" ? "declined" : "answered" }}
+							{{ s.answeredAt | date: "MMM d, HH:mm" }}</span
+						>
+					</a>
+				</li>
+			}
+		</ul>
+		@if (nextBefore() !== null) {
+			<button
+				type="button"
+				class="btn"
+				(click)="loadMore()">
+				Load more
+			</button>
+		}
+	}
+</main>

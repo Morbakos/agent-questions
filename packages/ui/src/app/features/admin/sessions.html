@@ -1,0 +1,50 @@
+<main class="page stack">
+	<h1>User sessions</h1>
+	<p class="muted">Read-only: only a session's owner can answer it.</p>
+	@if (error(); as message) {
+		<p
+			class="error"
+			role="alert">
+			{{ message }}
+		</p>
+	}
+	<div class="table-wrap">
+		<table class="table">
+			<thead>
+				<tr>
+					<th scope="col">Title</th>
+					<th scope="col">Owner</th>
+					<th scope="col">Status</th>
+					<th scope="col">Created</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (session of sessions(); track session.id) {
+					<tr>
+						<th scope="row">
+							<a [routerLink]="['/admin/sessions', session.id]">{{ session.title }}</a>
+						</th>
+						<td>{{ session.ownerUsername }}</td>
+						<td>{{ label(session.status) }}</td>
+						<td>{{ session.createdAt | date: "yyyy-MM-dd HH:mm" }}</td>
+					</tr>
+				} @empty {
+					@if (loaded()) {
+						<tr>
+							<td colspan="4">No sessions.</td>
+						</tr>
+					}
+				}
+			</tbody>
+		</table>
+	</div>
+	@if (next() !== null) {
+		<button
+			type="button"
+			class="btn"
+			[disabled]="busy()"
+			(click)="more()">
+			Show more
+		</button>
+	}
+</main>

@@ -11,7 +11,7 @@
 	@case ("answered") {
 		<main class="page narrow">
 			<h1>Answers sent</h1>
-			<p>The agent has received your answersession. You can close this tab.</p>
+			<p>The agent has received your answers. You can close this tab.</p>
 			<p [innerHTML]="answerSentToAgent()"></p>
 		</main>
 	}
@@ -22,21 +22,21 @@
 		</main>
 	}
 	@case ("closed") {
-		@if (session.session(); as session) {
+		@if (session.session(); as sessionView) {
 			<main class="page narrow">
 				<p><a routerLink="/">← Back to the list</a></p>
-				<h1>{{ session.title }}</h1>
-				@if (session.status === "declined") {
+				<h1>{{ sessionView.title }}</h1>
+				@if (sessionView.status === "declined") {
 					<p
 						class="notice"
 						role="status">
 						You declined to answer
-						@if (session.declineReason) {
-							: {{ session.declineReason }}
+						@if (sessionView.declineReason) {
+							: {{ sessionView.declineReason }}
 						}
 					</p>
 				}
-				@for (q of session.questions; track q.id) {
+				@for (q of sessionView.questions; track q.id) {
 					<section class="past">
 						@if (q.header) {
 							<h2 class="past-head">{{ q.header }}</h2>
@@ -44,9 +44,9 @@
 						<div
 							class="md"
 							[innerHTML]="q.prompt | markdown"></div>
-						@if (session.status === "answered") {
-							@let chosen = chosenOptions(q, session.answers?.[q.id]);
-							@let text = session.answers?.[q.id]?.text;
+						@if (sessionView.status === "answered") {
+							@let chosen = chosenOptions(q, sessionView.answers?.[q.id]);
+							@let text = sessionView.answers?.[q.id]?.text;
 							<div class="past-answer">
 								@for (option of chosen; track option.id) {
 									<p class="past-choice">{{ option.label }}</p>
@@ -68,19 +68,19 @@
 		}
 	}
 	@case ("ready") {
-		@if (session.session(); as session) {
+		@if (session.session(); as sessionView) {
 			<div class="layout">
 				<nav
 					class="outline"
 					aria-label="Question outline">
 					<h2 class="outline-title">Outline</h2>
 					<ol>
-						@for (q of session.questions; track q.id) {
+						@for (q of sessionView.questions; track q.id) {
 							<li>
 								<button
 									type="button"
 									class="outline-link"
-									[classession.done]="session.done(q)"
+									[class.done]="session.done(q)"
 									(click)="scrollTo(q.id)">
 									{{ q.header || q.id }}
 									@if (session.done(q)) {
@@ -91,17 +91,17 @@
 							</li>
 						}
 					</ol>
-					<p class="muted small">{{ session.doneCount() }} of {{ session.questionsession.length }} answered</p>
+					<p class="muted small">{{ session.doneCount() }} of {{ sessionView.questions.length }} answered</p>
 				</nav>
 
 				<main class="questions">
-					<h1>{{ session.title }}</h1>
+					<h1>{{ sessionView.title }}</h1>
 					@if (session.pendingUpdate()) {
 						<div
 							class="notice update"
 							role="status">
 							<span
-								>The agent changed the questionsession. Sending is paused until you display the new
+								>The agent changed the questions. Sending is paused until you display the new
 								version.</span
 							>
 							<button
@@ -116,10 +116,10 @@
 						<p
 							class="notice"
 							role="status">
-							The agent changed the questionsession. Your answers were kept where possible.
+							The agent changed the questions. Your answers were kept where possible.
 						</p>
 					}
-					@for (q of session.questions; track q.id) {
+					@for (q of sessionView.questions; track q.id) {
 						<app-question
 							[question]="q"
 							[answer]="session.answerFor(q)"

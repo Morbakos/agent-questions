@@ -1,0 +1,155 @@
+<main class="page stack">
+	<h1>Users</h1>
+
+	<section
+		class="stack"
+		aria-labelledby="new-title">
+		<h2 id="new-title">Invite someone</h2>
+		<form
+			class="row"
+			[formGroup]="form"
+			(ngSubmit)="create()">
+			<label class="stack tight grow">
+				Username
+				<input
+					class="field"
+					type="text"
+					formControlName="username"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false"
+					aria-describedby="username-rules" />
+				<span
+					id="username-rules"
+					class="muted small">
+					3 to 40 characters: letters, digits, dot, hyphen, underscore.
+				</span>
+			</label>
+			<label class="stack tight">
+				Role
+				<select
+					class="field"
+					formControlName="role">
+					<option value="member">Member</option>
+					<option value="admin">Administrator</option>
+				</select>
+			</label>
+			<button
+				type="submit"
+				class="btn primary"
+				[disabled]="form.invalid || busy()">
+				Create and invite
+			</button>
+		</form>
+		@if (invitation(); as invite) {
+			<div
+				class="panel stack tight"
+				role="status">
+				<p>
+					Invitation link for <strong>{{ invite.user.username }}</strong> (valid until
+					{{ invite.expiresAt | date: "yyyy-MM-dd HH:mm" }}). Pass it on to them: it will not be shown again.
+				</p>
+				<code class="secret">{{ invite.inviteUrl }}</code>
+			</div>
+		}
+		@if (error(); as message) {
+			<p
+				class="error"
+				role="alert">
+				{{ message }}
+			</p>
+		}
+	</section>
+
+	<section
+		class="stack"
+		aria-labelledby="list-title">
+		<h2 id="list-title">Accounts</h2>
+		<div class="table-wrap">
+			<table class="table">
+				<thead>
+					<tr>
+						<th scope="col">Username</th>
+						<th scope="col">Role</th>
+						<th scope="col">Status</th>
+						<th scope="col">Created</th>
+						<th scope="col"><span class="visually-hidden">Actions</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (user of users(); track user.id) {
+						<tr>
+							<th scope="row">{{ user.username }}</th>
+							<td>{{ user.role === "admin" ? "Administrator" : "Member" }}</td>
+							<td>{{ status(user) }}</td>
+							<td>{{ user.createdAt | date: "yyyy-MM-dd" }}</td>
+							<td>
+								<div class="row actions">
+									<button
+										type="button"
+										class="btn"
+										[attr.aria-label]="'New link for ' + user.username"
+										(click)="reinvite(user)">
+										New link
+									</button>
+									<button
+										type="button"
+										class="btn"
+										[attr.aria-label]="
+											(user.role === 'admin' ? 'Demote ' : 'Promote ') + user.username
+										"
+										[disabled]="user.id === auth.me()?.userId"
+										(click)="setRole(user, user.role === 'admin' ? 'member' : 'admin')">
+										{{ user.role === "admin" ? "Demote" : "Promote" }}
+									</button>
+									<button
+										type="button"
+										class="btn"
+										[class.danger]="!user.disabled"
+										[attr.aria-label]="(user.disabled ? 'Enable ' : 'Disable ') + user.username"
+										[disabled]="user.id === auth.me()?.userId && !user.disabled"
+										(click)="user.disabled ? setDisabled(user, false) : askDisable(user)">
+										{{ user.disabled ? "Enable" : "Disable" }}
+									</button>
+								</div>
+								@if (confirming() === user.id) {
+									<div
+										class="panel stack tight"
+										role="group"
+										[attr.aria-label]="'Confirm disabling ' + user.username">
+										<label class="row">
+											<input
+												type="checkbox"
+												[checked]="revokeTokens()"
+												(change)="revokeTokens.set(isChecked($event))" />
+											Also delete their API tokens
+										</label>
+										<p class="muted small">
+											Without this box, their tokens are rejected while the account is disabled,
+											but work again once it is re-enabled.
+										</p>
+										<div class="row">
+											<button
+												type="button"
+												class="btn danger"
+												[disabled]="busy()"
+												(click)="confirmDisable(user)">
+												Confirm
+											</button>
+											<button
+												type="button"
+												class="btn"
+												(click)="confirming.set(null)">
+												Cancel
+											</button>
+										</div>
+									</div>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</section>
+</main>
