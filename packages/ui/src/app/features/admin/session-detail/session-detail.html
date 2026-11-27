@@ -1,0 +1,60 @@
+<main class="page stack">
+	<a
+		mat-button
+		routerLink="/admin/sessions"
+		>← All sessions</a
+	>
+	@if (error(); as message) {
+		<p
+			class="error"
+			role="alert">
+			{{ message }}
+		</p>
+	}
+	@if (session(); as s) {
+		<h1>{{ s.title }}</h1>
+		<mat-card
+			appearance="outlined"
+			role="note">
+			<mat-card-content>
+				Read-only. Session of <strong>{{ s.ownerUsername }}</strong
+				>{{ stateText(s) }}
+			</mat-card-content>
+		</mat-card>
+		@for (question of s.questions; track question.id) {
+			<mat-card appearance="outlined">
+				<mat-card-header>
+					<h2 mat-card-title>{{ question.header || question.id }}</h2>
+				</mat-card-header>
+				<mat-card-content class="stack">
+					<div
+						class="md"
+						[innerHTML]="question.prompt | markdown"></div>
+					@if (answerOf(s, question); as answer) {
+						@if (chosen(question, answer).length) {
+							<ul>
+								@for (option of chosen(question, answer); track option.id) {
+									<li>
+										{{ option.label }}
+										@if (option.note) {
+											<blockquote
+												class="md"
+												[innerHTML]="option.note | markdown"></blockquote>
+										}
+									</li>
+								}
+							</ul>
+						}
+						@if (answer.text) {
+							<blockquote
+								class="md"
+								[innerHTML]="answer.text | markdown"></blockquote>
+						}
+					} @else {
+						<p class="muted">No answer.</p>
+					}
+				</mat-card-content>
+			</mat-card>
+		}
+	}
+</main>

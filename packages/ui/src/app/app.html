@@ -1,13 +1,13 @@
-<header class="top">
+<mat-toolbar class="top">
 	<a
 		routerLink="/"
 		class="brand"
 		>Agent questions</a
 	>
-	<div class="side">
+	<span class="side">
 		<button
 			type="button"
-			class="btn quiet"
+			mat-button
 			[attr.aria-label]="'Theme: ' + theme.label() + ' (click to change)'"
 			(click)="theme.next()">
 			Theme: {{ theme.label() }}
@@ -17,41 +17,54 @@
 				class="user"
 				aria-label="Account">
 				@if (auth.isAdmin()) {
-					<a routerLink="/admin/sessions">Sessions</a>
-					<a routerLink="/admin/users">Users</a>
+					<a
+						mat-button
+						routerLink="/admin/sessions"
+						>Sessions</a
+					>
+					<a
+						mat-button
+						routerLink="/admin/users"
+						>Users</a
+					>
 				}
-				<a routerLink="/account">{{ auth.me()?.username }}</a>
+				<a
+					mat-button
+					routerLink="/account"
+					>{{ auth.me()?.username }}</a
+				>
 				<button
 					type="button"
-					class="btn quiet"
+					mat-button
 					(click)="auth.logout()">
 					Sign out
 				</button>
 			</nav>
 		}
-	</div>
-</header>
+	</span>
+</mat-toolbar>
 @if (live.offer(); as offer) {
-	<div
+	<mat-card
 		class="toast"
+		appearance="outlined"
 		role="status">
-		<span
-			>New questions: <strong>{{ offer.title }}</strong></span
-		>
-		<span class="toast-actions">
+		<mat-card-content>
+			New questions: <strong>{{ offer.title }}</strong>
+		</mat-card-content>
+		<mat-card-actions>
 			<button
 				type="button"
-				class="btn primary"
+				mat-flat-button
 				(click)="live.open()">
 				Go there
 			</button>
 			<button
 				type="button"
-				class="btn quiet"
+				mat-button
 				(click)="live.dismiss()">
 				Dismiss
 			</button>
-		</span>
-	</div>
+		</mat-card-actions>
+	</mat-card>
 }
 <router-outlet />

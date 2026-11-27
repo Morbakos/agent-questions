@@ -12,7 +12,7 @@ body {
 	margin: 0;
 	background: var(--paper);
 	color: var(--ink);
-	font: var(--weight) 16px/1.6 var(--ui);
+	font: var(--weight) 16px/1.6 var(--mat-sys-body-large-font, system-ui, sans-serif);
 }
 
 h1 {

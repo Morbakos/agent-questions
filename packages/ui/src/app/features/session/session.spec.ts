@@ -1,3 +1,4 @@
+import { OverlayContainer } from "@angular/cdk/overlay";
 import { TestBed } from "@angular/core/testing";
 import { ActivatedRoute, convertToParamMap, provideRouter } from "@angular/router";
 import { type ApiMock, apiMock, sessionView } from "../../../testing/fixtures";
@@ -34,6 +35,9 @@ describe("SessionComponent", () => {
 		return { fixture, el, settle };
 	}
 
+	/** Menus and dialogs live in the CDK overlay container, outside the page. */
+	const overlay = () => TestBed.inject(OverlayContainer).getContainerElement();
+
 	const button = (el: HTMLElement, text: string) =>
 		Array.from(el.querySelectorAll("button")).find((b) => b.textContent?.includes(text));
 
@@ -48,8 +52,11 @@ describe("SessionComponent", () => {
 
 	it("shows the outline, the questions and the progress counter", async () => {
 		api.get.mockResolvedValue(sessionView());
-		const { el } = await render();
-		expect(Array.from(el.querySelectorAll(".outline-link")).map((b) => b.textContent?.trim())).toEqual([
+		const { el, settle } = await render();
+		expect(overlay().querySelector(".outline-link")).toBeNull();
+		el.querySelector<HTMLButtonElement>(".outline-toggle")!.click();
+		await settle();
+		expect(Array.from(overlay().querySelectorAll(".outline-link")).map((b) => b.textContent?.trim())).toEqual([
 			"Choice",
 			"Free",
 		]);
@@ -139,19 +146,19 @@ describe("SessionComponent", () => {
 	});
 
 	describe("decline", () => {
-		it("asks for a reason before sending the decline", async () => {
+		it("asks for a reason in a dialog before sending the decline", async () => {
 			api.get.mockResolvedValue(sessionView());
 			const { el, settle } = await render();
-			expect(el.querySelector("#reason")).toBeNull();
+			expect(overlay().querySelector("textarea")).toBeNull();
 
 			button(el, "Decline")!.click();
 			await settle();
-			const reason = el.querySelector<HTMLTextAreaElement>("#reason")!;
+			const reason = overlay().querySelector<HTMLTextAreaElement>("mat-dialog-container textarea")!;
 			reason.value = "off topic";
 			reason.dispatchEvent(new Event("input"));
 			await settle();
 
-			button(el, "Confirm decline")!.click();
+			button(overlay(), "Confirm decline")!.click();
 			await settle();
 			expect(api.decline).toHaveBeenCalledWith("s1", "off topic");
 			expect(el.querySelector("h1")?.textContent).toBe("Decline sent");
@@ -162,10 +169,10 @@ describe("SessionComponent", () => {
 			const { el, settle } = await render();
 			button(el, "Decline")!.click();
 			await settle();
-			button(el, "Cancel")!.click();
+			button(overlay(), "Cancel")!.click();
 			await settle();
-			expect(el.querySelector("#reason")).toBeNull();
-			expect(button(el, "Decline")).toBeDefined();
+			expect(api.decline).not.toHaveBeenCalled();
+			expect(el.querySelector("h1")?.textContent).toBe("My session");
 		});
 	});
 
@@ -213,7 +220,9 @@ describe("SessionComponent", () => {
 		Element.prototype.scrollIntoView = scrollIntoView;
 		vi.stubGlobal("matchMedia", () => ({ matches: false }));
 
-		(el.querySelectorAll(".outline-link")[1] as HTMLButtonElement).click();
+		el.querySelector<HTMLButtonElement>(".outline-toggle")!.click();
+		await settle();
+		(overlay().querySelectorAll(".outline-link")[1] as HTMLButtonElement).click();
 		await settle();
 		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
 		vi.unstubAllGlobals();

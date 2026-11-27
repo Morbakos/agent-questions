@@ -9,16 +9,16 @@ export const ADMIN_ROUTES: Routes = [
 	{
 		path: "users",
 		title: "Users",
-		loadComponent: () => import("./users").then((m) => m.UsersComponent),
+		loadComponent: () => import("./users/users").then((m) => m.UsersComponent),
 	},
 	{
 		path: "sessions",
 		title: "User sessions",
-		loadComponent: () => import("./sessions").then((m) => m.AdminSessionsComponent),
+		loadComponent: () => import("./sessions/sessions").then((m) => m.AdminSessionsComponent),
 	},
 	{
 		path: "sessions/:id",
 		title: "User session",
-		loadComponent: () => import("./session-detail").then((m) => m.AdminSessionDetailComponent),
+		loadComponent: () => import("./session-detail/session-detail").then((m) => m.AdminSessionDetailComponent),
 	},
 ];

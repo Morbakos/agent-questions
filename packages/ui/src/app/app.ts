@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from "@angular/core";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCardModule } from "@angular/material/card";
+import { MatToolbarModule } from "@angular/material/toolbar";
 import { RouterLink, RouterOutlet } from "@angular/router";
 import { AuthService } from "./core/auth";
 import { LiveService } from "./core/live";
@@ -6,7 +9,7 @@ import { ThemeService } from "./core/theme";
 
 @Component({
 	selector: "app-root",
-	imports: [RouterOutlet, RouterLink],
+	imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatCardModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styleUrl: "./app.scss",
 	templateUrl: "./app.html",

@@ -1,0 +1,8 @@
+mat-form-field {
+	width: 100%;
+}
+
+.danger {
+	--mat-button-filled-container-color: var(--danger);
+	--mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}

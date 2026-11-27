@@ -1,6 +1,11 @@
 import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from "@angular/core";
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCardModule } from "@angular/material/card";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatInputModule } from "@angular/material/input";
+import { MatListModule } from "@angular/material/list";
 import {
 	PASSWORD_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
@@ -15,9 +20,18 @@ import { passwordsMatch } from "../../core/validators";
 /** Account of the signed-in user: password, and personal tokens to connect an MCP client. */
 @Component({
 	selector: "app-account",
-	imports: [ReactiveFormsModule, DatePipe],
+	imports: [
+		ReactiveFormsModule,
+		DatePipe,
+		MatButtonModule,
+		MatCardModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatListModule,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: "./account.html",
+	styleUrl: "./account.scss",
 })
 export class AccountComponent implements OnInit {
 	private readonly api = inject(AccountsApi);

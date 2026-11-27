@@ -16,12 +16,12 @@ export const routes: Routes = [
 	{
 		path: "login",
 		title: "Sign in",
-		loadComponent: () => import("./features/auth/login").then((m) => m.LoginComponent),
+		loadComponent: () => import("./features/auth/login/login").then((m) => m.LoginComponent),
 	},
 	{
 		path: "invite/:token",
 		title: "Invitation",
-		loadComponent: () => import("./features/auth/invite").then((m) => m.InviteComponent),
+		loadComponent: () => import("./features/auth/invite/invite").then((m) => m.InviteComponent),
 	},
 	{
 		path: "account",

@@ -2,6 +2,8 @@
 
 `packages/ui` is an Angular 21.2 single-page application: standalone components, signals, `OnPush` change detection, SCSS, and `marked` for markdown. UI strings are in English.
 
+**Angular Material first**: every control (buttons, form fields, menus, dialogs, tables, lists, cards, expansion panels, progress bars…) is an Angular Material component; hand-written HTML and CSS only where Material has nothing suitable (for example the markdown rendering). The theme is declared in `styles/_material.scss`, and `styles/_tokens.scss` aliases the `--mat-sys-*` tokens (`--accent`, `--rule`…) for the few hand-written styles. No icon font (the CSP only allows same-origin resources): use text.
+
 ## Structure
 
 ```text
@@ -16,11 +18,14 @@ src/
     shared/          markdown.pipe.ts
     features/
       home/          pending list and paginated history
-      session/       session.ts, question.ts, session-state.ts (one question form)
-      auth/          login, invite
+      session/       session.ts (page), session-state.ts, and one folder per sub-component:
+                     question/, markdown-field/, outline/ (collapsible bar), actions/, decline/, closed-session/
+      auth/          login/, invite/
       account/       password and personal API tokens (server profile)
-      admin/         users, sessions, session-detail (admin only)
+      admin/         users/, sessions/, session-detail/ (admin only)
 ```
+
+A feature with several components has one folder per component (`<name>/<name>.ts`, `.html`, `.scss`, `.spec.ts`).
 
 Routes (`app.routes.ts`) are lazy-loaded with `loadComponent`:
 

@@ -90,14 +90,21 @@ tourne sur Bun. Ordre de build : `ui` → `server`.
       injectée par `define` (`__APP_VERSION__`, lue par `src/app/version.ts`, `0.0.0-dev` hors build). **Le paquet publié est le
       paquet racine** `@morbakos/agent-questions` (GitHub Packages) : **chaque dépendance d'exécution de `packages/server` doit
       figurer à la racine avec la même plage** (`scripts/check-deps.ts`, lancé par `build:server`). Publier : voir le README.
-- `packages/ui/` : Angular 21.2, composants standalone, signals, `OnPush`, SCSS, markdown avec `marked`. **Template dans un
+- `packages/ui/` : Angular 21.2, composants standalone, signals, `OnPush`, SCSS, markdown avec `marked`. **Angular Material d'abord** (comme « un package Nest d'abord » côté back) : tout
+  contrôle (boutons, champs, menus, dialogues, tables, listes, cartes…) est un composant Material, du HTML/CSS maison
+  seulement si Material n'a rien d'adapté ; thème dans `styles/_material.scss`, jetons maison (`styles/_tokens.scss`)
+  = alias de `--mat-sys-*` ; pas de police d'icônes (la CSP n'autorise que le même domaine). **Template dans un
   fichier `<nom>.html`** à côté du composant (`templateUrl`, comme le génère `ng generate component`), jamais de `template:`
   inline ; styles dans `<nom>.scss` (`styleUrl`) s'il y en a. Un pipe n'est pas injectable : pour l'appeler depuis le `.ts`,
   le déclarer dans `providers` du composant avant `inject(MonPipe)`.
     - `src/app/core/` (`api.ts`, `app.config.ts`, `live.ts`), `src/app/shared/` (`markdown.pipe.ts`),
       `src/app/features/home/` (liste en attente rafraîchie toutes les 5 s, historique paginé par curseur `before`, 50 par
-      page), `src/app/features/session/` (`session.ts`, `question.ts`, `session-state.ts` : état, brouillon, sondage ; une
-      session clôturée s'ouvre en lecture seule). Routes chargées à la demande (`loadComponent`).
+      page), `src/app/features/session/` (`session.ts` : la page ; `session-state.ts` : état, brouillon, sondage ; sous-composants
+      dans un dossier chacun : `question/`, `markdown-field/` (textarea + aperçu markdown, pour texte libre, notes et « Other »), `outline/` (barre
+      repliable collée en haut : le formulaire occupe toute la largeur), `actions/`, `decline/`, `closed-session/` ; ils
+      injectent `SessionState` fourni par la page ; les textes saisis sont rendus en markdown en lecture seule (page
+      clôturée, supervision admin) ; une session clôturée s'ouvre en lecture seule). **Une fonctionnalité à plusieurs
+      composants a un sous-dossier par composant** (`admin/users/users.ts`…). Routes chargées à la demande (`loadComponent`).
     - Styles : `src/styles.scss` ne fait que `@use` les partiels de `src/styles/` ; le reste vit dans le `.scss` du
       composant. Le markdown injecté par `[innerHTML]` échappe aux styles encapsulés : ses règles (`.md`) restent globales.
 

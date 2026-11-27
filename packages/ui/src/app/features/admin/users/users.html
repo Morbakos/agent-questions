@@ -1,0 +1,199 @@
+<main class="page stack">
+	<h1>Users</h1>
+
+	<section
+		class="stack"
+		aria-labelledby="new-title">
+		<h2 id="new-title">Invite someone</h2>
+		<form
+			class="row"
+			[formGroup]="form"
+			(ngSubmit)="create()">
+			<mat-form-field class="grow">
+				<mat-label>Username</mat-label>
+				<input
+					matInput
+					type="text"
+					formControlName="username"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false" />
+				<mat-hint>3 to 40 characters: letters, digits, dot, hyphen, underscore.</mat-hint>
+				@if (form.controls.username.invalid) {
+					<mat-error>Use 3 to 40 letters, digits, dots, hyphens or underscores.</mat-error>
+				}
+			</mat-form-field>
+			<mat-form-field>
+				<mat-label>Role</mat-label>
+				<mat-select formControlName="role">
+					<mat-option value="member">Member</mat-option>
+					<mat-option value="admin">Administrator</mat-option>
+				</mat-select>
+			</mat-form-field>
+			<button
+				mat-flat-button
+				type="submit"
+				[disabled]="form.invalid || busy()">
+				Create and invite
+			</button>
+		</form>
+		@if (invitation(); as invite) {
+			<mat-card
+				appearance="outlined"
+				role="status">
+				<mat-card-content class="stack tight">
+					<p>
+						Invitation link for <strong>{{ invite.user.username }}</strong> (valid until
+						{{ invite.expiresAt | date: "yyyy-MM-dd HH:mm" }}). Pass it on to them: it will not be shown
+						again.
+					</p>
+					<code class="secret">{{ invite.inviteUrl }}</code>
+				</mat-card-content>
+			</mat-card>
+		}
+		@if (error(); as message) {
+			<p
+				class="error"
+				role="alert">
+				{{ message }}
+			</p>
+		}
+	</section>
+
+	<section
+		class="stack"
+		aria-labelledby="list-title">
+		<h2 id="list-title">Accounts</h2>
+		<div class="table-wrap">
+			<table
+				mat-table
+				[dataSource]="users()">
+				<ng-container matColumnDef="username">
+					<th
+						mat-header-cell
+						*matHeaderCellDef>
+						Username
+					</th>
+					<td
+						mat-cell
+						*matCellDef="let user">
+						{{ user.username }}
+					</td>
+				</ng-container>
+				<ng-container matColumnDef="role">
+					<th
+						mat-header-cell
+						*matHeaderCellDef>
+						Role
+					</th>
+					<td
+						mat-cell
+						*matCellDef="let user">
+						{{ user.role === "admin" ? "Administrator" : "Member" }}
+					</td>
+				</ng-container>
+				<ng-container matColumnDef="status">
+					<th
+						mat-header-cell
+						*matHeaderCellDef>
+						Status
+					</th>
+					<td
+						mat-cell
+						*matCellDef="let user">
+						{{ status(user) }}
+					</td>
+				</ng-container>
+				<ng-container matColumnDef="created">
+					<th
+						mat-header-cell
+						*matHeaderCellDef>
+						Created
+					</th>
+					<td
+						mat-cell
+						*matCellDef="let user">
+						{{ user.createdAt | date: "yyyy-MM-dd" }}
+					</td>
+				</ng-container>
+				<ng-container matColumnDef="actions">
+					<th
+						mat-header-cell
+						*matHeaderCellDef>
+						<span class="visually-hidden">Actions</span>
+					</th>
+					<td
+						mat-cell
+						*matCellDef="let user">
+						<div class="row actions">
+							<button
+								mat-stroked-button
+								type="button"
+								[attr.aria-label]="'New link for ' + user.username"
+								(click)="reinvite(user)">
+								New link
+							</button>
+							<button
+								mat-stroked-button
+								type="button"
+								[attr.aria-label]="(user.role === 'admin' ? 'Demote ' : 'Promote ') + user.username"
+								[disabled]="user.id === auth.me()?.userId"
+								(click)="setRole(user, user.role === 'admin' ? 'member' : 'admin')">
+								{{ user.role === "admin" ? "Demote" : "Promote" }}
+							</button>
+							<button
+								mat-stroked-button
+								type="button"
+								[class.danger]="!user.disabled"
+								[attr.aria-label]="(user.disabled ? 'Enable ' : 'Disable ') + user.username"
+								[disabled]="user.id === auth.me()?.userId && !user.disabled"
+								(click)="user.disabled ? setDisabled(user, false) : askDisable(user)">
+								{{ user.disabled ? "Enable" : "Disable" }}
+							</button>
+						</div>
+						@if (confirming() === user.id) {
+							<mat-card
+								appearance="outlined"
+								role="group"
+								[attr.aria-label]="'Confirm disabling ' + user.username">
+								<mat-card-content class="stack tight">
+									<mat-checkbox
+										[checked]="revokeTokens()"
+										(change)="revokeTokens.set($event.checked)">
+										Also delete their API tokens
+									</mat-checkbox>
+									<p class="muted small">
+										Without this box, their tokens are rejected while the account is disabled, but
+										work again once it is re-enabled.
+									</p>
+									<div class="row">
+										<button
+											mat-stroked-button
+											type="button"
+											class="danger"
+											[disabled]="busy()"
+											(click)="confirmDisable(user)">
+											Confirm
+										</button>
+										<button
+											mat-button
+											type="button"
+											(click)="confirming.set(null)">
+											Cancel
+										</button>
+									</div>
+								</mat-card-content>
+							</mat-card>
+						}
+					</td>
+				</ng-container>
+				<tr
+					mat-header-row
+					*matHeaderRowDef="columns"></tr>
+				<tr
+					mat-row
+					*matRowDef="let row; columns: columns"></tr>
+			</table>
+		</div>
+	</section>
+</main>

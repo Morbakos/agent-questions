@@ -1,0 +1,16 @@
+// Stuck to the top of the page; the menu opens over the questions instead of pushing them down.
+:host {
+	display: block;
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--paper);
+}
+
+.outline-toggle {
+	padding-left: 0;
+}
+
+.outline-link.done {
+	--mat-menu-item-label-text-color: var(--ok);
+}

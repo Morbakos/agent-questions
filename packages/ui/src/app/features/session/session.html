@@ -1,5 +1,6 @@
 @switch (session.state()) {
 	@case ("loading") {
+		<mat-progress-bar mode="indeterminate" />
 		<p class="page narrow muted">Loading…</p>
 	}
 	@case ("missing") {
@@ -23,76 +24,13 @@
 	}
 	@case ("closed") {
 		@if (session.session(); as sessionView) {
-			<main class="page narrow">
-				<p><a routerLink="/">← Back to the list</a></p>
-				<h1>{{ sessionView.title }}</h1>
-				@if (sessionView.status === "declined") {
-					<p
-						class="notice"
-						role="status">
-						You declined to answer
-						@if (sessionView.declineReason) {
-							: {{ sessionView.declineReason }}
-						}
-					</p>
-				}
-				@for (q of sessionView.questions; track q.id) {
-					<section class="past">
-						@if (q.header) {
-							<h2 class="past-head">{{ q.header }}</h2>
-						}
-						<div
-							class="md"
-							[innerHTML]="q.prompt | markdown"></div>
-						@if (sessionView.status === "answered") {
-							@let chosen = chosenOptions(q, sessionView.answers?.[q.id]);
-							@let text = sessionView.answers?.[q.id]?.text;
-							<div class="past-answer">
-								@for (option of chosen; track option.id) {
-									<p class="past-choice">{{ option.label }}</p>
-									@if (option.note) {
-										<p class="past-text">{{ option.note }}</p>
-									}
-								}
-								@if (text) {
-									<p class="past-text">{{ text }}</p>
-								}
-								@if (chosen.length === 0 && !text) {
-									<p class="muted">No answer.</p>
-								}
-							</div>
-						}
-					</section>
-				}
-			</main>
+			<app-closed-session [session]="sessionView" />
 		}
 	}
 	@case ("ready") {
 		@if (session.session(); as sessionView) {
 			<div class="layout">
-				<nav
-					class="outline"
-					aria-label="Question outline">
-					<h2 class="outline-title">Outline</h2>
-					<ol>
-						@for (q of sessionView.questions; track q.id) {
-							<li>
-								<button
-									type="button"
-									class="outline-link"
-									[class.done]="session.done(q)"
-									(click)="scrollTo(q.id)">
-									{{ q.header || q.id }}
-									@if (session.done(q)) {
-										<span aria-hidden="true"> ✓</span>
-										<span class="visually-hidden">(answered)</span>
-									}
-								</button>
-							</li>
-						}
-					</ol>
-					<p class="muted small">{{ session.doneCount() }} of {{ sessionView.questions.length }} answered</p>
-				</nav>
+				<app-outline />
 
 				<main class="questions">
 					<h1>{{ sessionView.title }}</h1>
@@ -105,8 +43,8 @@
 								version.</span
 							>
 							<button
+								mat-flat-button
 								type="button"
-								class="btn primary"
 								(click)="session.applyUpdate()">
 								Show the new questions
 							</button>
@@ -126,74 +64,7 @@
 							(changed)="session.onAnswer(q.id, $event)" />
 					}
 
-					<div class="actions">
-						<div class="actions-row">
-							<button
-								type="button"
-								class="btn primary"
-								[disabled]="!session.canSubmit() || session.sending()"
-								(click)="session.submit()">
-								{{ session.sending() ? "Sending…" : "Send to the agent" }}
-							</button>
-							@if (session.pendingUpdate()) {
-								<span class="muted small">Sending paused: the agent changed the questions</span>
-							}
-							@if (session.missing() > 0) {
-								<span class="muted small">{{ session.missing() }} required answer(s) missing</span>
-							}
-							@if (session.draftFailed()) {
-								<span
-									class="error small"
-									role="status"
-									>Draft not saved</span
-								>
-							} @else if (session.savedAt(); as t) {
-								<span class="muted small">Draft saved at {{ t | date: "HH:mm" }}</span>
-							}
-						</div>
-
-						@if (declining()) {
-							<div class="decline">
-								<label for="reason">Why not answer? (optional)</label>
-								<textarea
-									id="reason"
-									class="field"
-									rows="2"
-									[value]="reason()"
-									(input)="onReason($event)"></textarea>
-								<div class="actions-row">
-									<button
-										type="button"
-										class="btn danger"
-										[disabled]="session.declineSending()"
-										(click)="session.decline(reason())">
-										Confirm decline
-									</button>
-									<button
-										type="button"
-										class="btn"
-										(click)="declining.set(false)">
-										Cancel
-									</button>
-								</div>
-							</div>
-						} @else {
-							<button
-								type="button"
-								class="btn quiet"
-								(click)="declining.set(true)">
-								Decline
-							</button>
-						}
-
-						@if (session.error(); as e) {
-							<p
-								class="error"
-								role="alert">
-								{{ e }}
-							</p>
-						}
-					</div>
+					<app-actions />
 				</main>
 			</div>
 		}

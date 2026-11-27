@@ -1,6 +1,9 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from "@angular/core";
+import { MatButtonModule } from "@angular/material/button";
+import { MatListModule } from "@angular/material/list";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { RouterLink } from "@angular/router";
 import type { SessionSummary } from "@agent-questions/shared";
 import { ApiService } from "../../core/api";
@@ -11,7 +14,7 @@ export const REFRESH_MS = 5000;
 /** Home page: pending sessions (polled every `REFRESH_MS`) and the paginated history of closed ones. */
 @Component({
 	selector: "app-home",
-	imports: [RouterLink, DatePipe],
+	imports: [RouterLink, DatePipe, MatButtonModule, MatListModule, MatProgressBarModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styleUrl: "./home.scss",
 	templateUrl: "./home.html",

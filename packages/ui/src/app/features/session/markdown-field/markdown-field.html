@@ -1,0 +1,29 @@
+<mat-form-field
+	appearance="outline"
+	subscriptSizing="dynamic">
+	@if (label(); as text) {
+		<mat-label>{{ text }}</mat-label>
+	}
+	<textarea
+		matInput
+		cdkTextareaAutosize
+		[cdkAutosizeMinRows]="rows()"
+		[attr.aria-label]="ariaLabel()"
+		[attr.aria-labelledby]="ariaLabelledby()"
+		[required]="ariaRequired() === true"
+		[placeholder]="placeholder()"
+		[value]="value()"
+		(input)="onInput($event)"></textarea>
+</mat-form-field>
+@if (value().trim()) {
+	<mat-slide-toggle
+		[checked]="preview()"
+		(change)="preview.set($event.checked)">
+		Preview (markdown)
+	</mat-slide-toggle>
+	@if (preview()) {
+		<div
+			class="md preview"
+			[innerHTML]="value() | markdown"></div>
+	}
+}

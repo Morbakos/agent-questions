@@ -1,0 +1,91 @@
+@use "mixins" as *;
+
+// One question = one section of the document, separated by a rule, no card.
+.q {
+	padding: 1.75rem 0;
+	border-top: 1px solid var(--rule);
+}
+
+.q-head {
+	font-size: 0.95rem;
+	color: var(--muted);
+	font-weight: 600;
+	margin-bottom: 0.35rem;
+}
+
+.q-prompt {
+	font-size: 1.1rem;
+	font-weight: var(--weight);
+	margin-bottom: 0.75rem;
+}
+
+.q-context {
+	margin: 0 0 1rem;
+	box-shadow: none;
+	border: 1px solid var(--rule);
+	font-size: 0.95rem;
+}
+
+.opts,
+mat-radio-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+// One card per option: Material radio / checkbox inside a bordered, highlighted-when-checked container.
+.opt {
+	display: block;
+	padding: 0.2rem 0.75rem 0.2rem 0.25rem;
+	background: var(--surface);
+	border: 1px solid var(--rule);
+	border-radius: 8px;
+	@include soft-transition(border-color 0.12s, background-color 0.12s);
+
+	&:hover,
+	&.on {
+		border-color: var(--accent);
+	}
+
+	&.on {
+		background: var(--wash);
+	}
+}
+
+.opt-body {
+	display: flex;
+	flex-direction: column;
+	padding: 0.4rem 0;
+}
+
+.opt-label {
+	font-weight: 600;
+}
+
+.opt-desc {
+	color: var(--muted);
+	font-size: 0.92rem;
+}
+
+.badge-set {
+	display: inline-block;
+	margin-left: 0.5rem;
+	vertical-align: middle;
+}
+
+.badge {
+	--mat-chip-container-height: 1.4rem;
+	--mat-chip-elevated-container-color: var(--accent);
+	--mat-chip-label-text-color: var(--accent-ink);
+	--mat-chip-label-text-size: 0.75rem;
+	--mat-chip-label-text-weight: 700;
+}
+
+// Optional note, under the checked option: indent aligned with the option text.
+.opt-note {
+	margin: -0.25rem 0 0.25rem 2.4rem;
+}
+
+.other {
+	margin-top: 0.25rem;
+}

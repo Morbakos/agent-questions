@@ -12,43 +12,44 @@
 			role="status">
 			Loading…
 		</p>
+		<mat-progress-bar mode="indeterminate" />
 	} @else if (sessions().length === 0) {
 		<p class="muted">No pending questions. When an agent calls <code>ask_user</code>, they will appear here.</p>
 	}
-	<ul class="session-list">
+	<mat-nav-list class="session-list">
 		@for (s of sessions(); track s.id) {
-			<li>
-				<a [routerLink]="['/s', s.id]">
-					<span class="s-title">{{ s.title }}</span>
-					<span class="muted small"
-						>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }}, received
-						{{ s.createdAt | date: "MMM d, HH:mm" }}</span
-					>
-				</a>
-			</li>
+			<a
+				mat-list-item
+				[routerLink]="['/s', s.id]">
+				<span matListItemTitle>{{ s.title }}</span>
+				<span matListItemLine
+					>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }}, received
+					{{ s.createdAt | date: "MMM d, HH:mm" }}</span
+				>
+			</a>
 		}
-	</ul>
+	</mat-nav-list>
 
 	@if (history().length > 0) {
 		<h2 class="history-title">History</h2>
-		<ul class="session-list history-list">
+		<mat-nav-list class="session-list history-list">
 			@for (s of history(); track s.id) {
-				<li>
-					<a [routerLink]="['/s', s.id]">
-						<span class="s-title">{{ s.title }}</span>
-						<span class="muted small"
-							>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }},
-							{{ s.status === "declined" ? "declined" : "answered" }}
-							{{ s.answeredAt | date: "MMM d, HH:mm" }}</span
-						>
-					</a>
-				</li>
+				<a
+					mat-list-item
+					[routerLink]="['/s', s.id]">
+					<span matListItemTitle>{{ s.title }}</span>
+					<span matListItemLine
+						>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }},
+						{{ s.status === "declined" ? "declined" : "answered" }}
+						{{ s.answeredAt | date: "MMM d, HH:mm" }}</span
+					>
+				</a>
 			}
-		</ul>
+		</mat-nav-list>
 		@if (nextBefore() !== null) {
 			<button
 				type="button"
-				class="btn"
+				mat-stroked-button
 				(click)="loadMore()">
 				Load more
 			</button>
