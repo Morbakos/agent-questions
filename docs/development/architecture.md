@@ -32,7 +32,7 @@ The constraint that shapes the design: `SessionsService.wait()` is a long-lived 
 2. `SessionsService.findOrCreate` hashes the title and questions (SHA-256 of their JSON) and, atomically, returns the owner's reusable session with that hash or creates a new `pending` one. See [idempotent resume](#idempotent-resume).
 3. If a session was created, `UiHub.announce(owner, session)` pushes a `new-session` event to that owner's open UI tabs.
 4. If the server may open a browser (`AQ_NO_OPEN` unset, `local` profile) and the owner has no connected UI tab, the server opens the session URL.
-5. `waitAndRespond` waits for `wait_seconds` (default `AQ_WAIT_SECONDS`, which defaults to 0, meaning "do not wait"), emitting an MCP progress notification every 15 seconds (ignored if the client did not ask for progress).
+5. `waitAndRespond` waits for `wait_seconds` (default `AQ_WAIT_SECONDS`, which defaults to 45; 0 means "do not wait"), emitting an MCP progress notification every 15 seconds (ignored if the client did not ask for progress).
 6. The result is `answered`, `declined` or `pending`. Delivered `answered` and `declined` results set `delivered_at` on the session.
 
 Meanwhile in the browser: the UI receives the SSE event (or finds the session in the list it polls every 5 seconds), shows the form, saves a draft 600 ms after each edit, and on submit calls `POST /api/sessions/:id/answers`. The server validates the answers against the stored questions with the same function the UI uses (`validateAnswers`), closes the session and emits the wake-up event.
@@ -47,7 +47,7 @@ Agent                  Server                                  Browser
   |<-- answered --------| markDelivered                           |
 ```
 
-If `wait_seconds` is 0 or the delay runs out first, the agent gets `pending` with the `session_id` and the form URL, and fetches the answers later with `get_answers`. Details in [Waiting for answers](waiting-for-answers.md).
+If `wait_seconds` is 0 or the delay runs out first, the agent gets `pending` with the `session_id` and the form URL, and fetches the answers with `get_answers` (by default it is told to call it again straight away, so each call is a new long poll until the session closes). Details in [Waiting for answers](waiting-for-answers.md).
 
 ## Stateless MCP
 

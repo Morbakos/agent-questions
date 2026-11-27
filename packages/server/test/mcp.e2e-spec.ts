@@ -124,6 +124,13 @@ describe("ask_user", () => {
 		expect(tools.find((tool) => tool.name === "ask_user")?.description).toContain("background task");
 	});
 
+	it("a pending result tells the agent to call get_answers again instead of waiting for the user to say so", async () => {
+		const { json } = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		expect(json.status).toBe("pending");
+		expect(String(json.message)).toContain("call get_answers with this session_id straight away");
+		expect(String(json.message)).toContain("Do not stop and wait for the user to tell you they have answered");
+	});
+
 	it("tells the agent not to use it to get a plan approved", async () => {
 		const { tools } = await client.listTools();
 		expect(tools.find((tool) => tool.name === "ask_user")?.description).toContain(

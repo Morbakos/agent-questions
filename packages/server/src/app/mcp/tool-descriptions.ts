@@ -19,7 +19,11 @@ export const waitSecondsField = ({ defaultWaitSeconds }: AppConfig, extraAdvice:
 				`${defaultWaitSeconds === 0 ? ", which returns immediately" : ""}). ${extraAdvice}`.trim(),
 		);
 
-/** What `ask_user` says about waiting: by default (0 s) the call does not block, and the agent chooses to wait. */
+/**
+ * What `ask_user` says about waiting. With a positive default (the product's default) the call waits, and the agent is
+ * told to keep calling `get_answers` until the session closes, so the user never has to say "I answered". With 0 the
+ * call does not block and the agent chooses to wait.
+ */
 export const waitingAdvice = ({ defaultWaitSeconds }: AppConfig): string =>
 	defaultWaitSeconds === 0
 		? "By default the call does not wait: it creates the form and returns status 'pending' with a session_id and " +
@@ -28,8 +32,9 @@ export const waitingAdvice = ({ defaultWaitSeconds }: AppConfig): string =>
 			"(or when the user tells you they have answered). Only if you cannot continue without the answers and have " +
 			"nothing else to do, set wait_seconds so that the call waits for them: it then blocks you until the user " +
 			"answers or the delay ends (if your client can, run it as a background task). "
-		: "The call waits for the answers, and the user may take a long time to give them: if your client can, run " +
-			"this call as a background task (or in a background subagent) instead of blocking the main thread, keep " +
-			"working on whatever does not depend on the answers, and handle the result when the call completes. " +
-			"If the user has not answered in time the result is status 'pending' with a session_id: then call " +
-			"get_answers. ";
+		: `The call waits up to ${defaultWaitSeconds} seconds for the answers, and the user may take longer. If the ` +
+			"user has not answered in time the result is status 'pending' with a session_id: unless you have other " +
+			"useful work to do, call get_answers with that session_id straight away (it waits again) and repeat until " +
+			"the status is 'answered' or 'declined'. Do not stop and wait for the user to tell you they have answered. " +
+			"If your client can, run the call as a background task (or in a background subagent) instead of blocking " +
+			"the main thread. ";

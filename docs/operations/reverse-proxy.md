@@ -30,8 +30,8 @@ Two kinds of requests stay open for a long time:
 
 - `GET /api/events`: the Server-Sent Events stream used by the UI. The server sends a keep-alive comment every 15 s and
   closes the stream when the account signs out, is disabled, or the login expires; the UI reconnects.
-- `POST /api/mcp` with `wait_seconds` set on `ask_user`, `get_answers` or `update_questions`: the call stays open until the
-  user answers or the delay (at most 3600 s) elapses. By default (`AQ_WAIT_SECONDS=0`) calls return immediately.
+- `POST /api/mcp` on `ask_user`, `get_answers` or `update_questions`: the call stays open until the user answers or the
+  delay elapses (`wait_seconds`, at most 3600 s; by default `AQ_WAIT_SECONDS=45`, and `0` returns immediately).
 
 So the proxy must not buffer responses, and its upstream read timeout must exceed the longest wait you allow (3600 s
 plus margin). Nothing in the application terminates idle connections earlier.

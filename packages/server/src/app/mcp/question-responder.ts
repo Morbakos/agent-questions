@@ -129,15 +129,22 @@ export class QuestionResponder {
 				reason: session.declineReason || "The user chose not to answer.",
 			});
 		}
+		const { defaultWaitSeconds } = this.cfg;
 		return json({
 			status: "pending",
 			session_id: session.id,
 			url: this.urlOf(session),
 			message:
-				"The user has not answered yet. Tell the user the form is waiting at the url (they can open it if the " +
-				"page did not open by itself), and keep working on whatever does not depend on the answers. When you " +
-				"need the answers, or when the user tells you they have answered, call get_answers with this " +
-				"session_id (set wait_seconds to wait for them). Do not re-ask the questions.",
+				defaultWaitSeconds > 0
+					? "The user has not answered yet. Tell the user the form is waiting at the url (they can open it if " +
+						"the page did not open by itself). Unless you have other useful work to do, call get_answers with " +
+						"this session_id straight away (it waits again) and repeat until the status is 'answered' or " +
+						"'declined'. Do not stop and wait for the user to tell you they have answered. Do not re-ask the " +
+						"questions."
+					: "The user has not answered yet. Tell the user the form is waiting at the url (they can open it if " +
+						"the page did not open by itself), and keep working on whatever does not depend on the answers. " +
+						"When you need the answers, or when the user tells you they have answered, call get_answers with " +
+						"this session_id (set wait_seconds to wait for them). Do not re-ask the questions.",
 		});
 	}
 }

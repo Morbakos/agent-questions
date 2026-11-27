@@ -96,7 +96,7 @@ Used by `ask_user.questions` and `update_questions.questions`. Source: `Question
 ### `wait_seconds`
 
 Present on all three tools. Integer from 0 to 3600 (inclusive), optional. When omitted the value of `AQ_WAIT_SECONDS`
-is used (default `0`). Values above 3600 are rejected by the input schema.
+is used (default `45`, under the usual client tool timeouts). Values above 3600 are rejected by the input schema.
 
 - `0`: the call does not wait; it returns the current state at once.
 - A positive value: the call blocks until the user answers or declines, the delay expires, the client cancels the
@@ -120,7 +120,7 @@ Creates a question session and shows it in the web UI, or resumes an existing on
 | `questions`    | array of [Question](#question)    | yes      |                               | 1 to 30 items; question `id`s must be unique.                |
 | `title`        | string                            | no       | `Agent questions`             | At most 120 characters.                                      |
 | `session_id`   | string (UUID)                     | no       | none                          | Session returned by an earlier call.                         |
-| `wait_seconds` | integer                           | no       | `AQ_WAIT_SECONDS` (default 0) | 0 to 3600. See [`wait_seconds`](#wait_seconds).              |
+| `wait_seconds` | integer                           | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds).              |
 
 Behaviour:
 
@@ -146,9 +146,11 @@ Example result when the user has not answered yet (the default behaviour):
 	"status": "pending",
 	"session_id": "6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
 	"url": "http://127.0.0.1:4317/s/6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
-	"message": "The user has not answered yet. Tell the user the form is waiting at the url (they can open it if the page did not open by itself), and keep working on whatever does not depend on the answers. When you need the answers, or when the user tells you they have answered, call get_answers with this session_id (set wait_seconds to wait for them). Do not re-ask the questions."
+	"message": "The user has not answered yet. Tell the user the form is waiting at the url (they can open it if the page did not open by itself). Unless you have other useful work to do, call get_answers with this session_id straight away (it waits again) and repeat until the status is 'answered' or 'declined'. Do not stop and wait for the user to tell you they have answered. Do not re-ask the questions."
 }
 ```
+
+With `AQ_WAIT_SECONDS=0` the message instead tells the agent to keep working on what does not depend on the answers and to call `get_answers` when it needs them.
 
 ### `get_answers`
 
@@ -160,7 +162,7 @@ Reads the state of a session created by `ask_user`, optionally waiting for the a
 | Parameter      | Type          | Required | Default                       | Bounds                                          |
 | -------------- | ------------- | -------- | ----------------------------- | ----------------------------------------------- |
 | `session_id`   | string (UUID) | yes      |                               | Must belong to the caller.                      |
-| `wait_seconds` | integer       | no       | `AQ_WAIT_SECONDS` (default 0) | 0 to 3600. See [`wait_seconds`](#wait_seconds). |
+| `wait_seconds` | integer       | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds). |
 
 An unknown `session_id` (or one owned by someone else) fails with `Unknown session_id: <id>`. A pending session
 also triggers the browser-opening rule described for `ask_user`.
@@ -177,7 +179,7 @@ Replaces the questions, and optionally the title, of a session that is still pen
 | `session_id`   | string (UUID)                  | yes      |                               | Must belong to the caller.                            |
 | `questions`    | array of [Question](#question) | yes      |                               | 1 to 30 items, unique `id`s. The **complete** new list, not a diff. |
 | `title`        | string                         | no       | current title kept            | At most 120 characters.                               |
-| `wait_seconds` | integer                        | no       | `AQ_WAIT_SECONDS` (default 0) | 0 to 3600. See [`wait_seconds`](#wait_seconds).       |
+| `wait_seconds` | integer                        | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds).       |
 
 Behaviour:
 

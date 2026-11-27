@@ -213,7 +213,8 @@ A token opens only `/api/mcp`. It does not give access to the UI or to the accou
 
 ## Tool call timeouts
 
-Relevant only if the agent passes a long `wait_seconds`.
+The default wait is 45 seconds, below Codex's 60 s default. Relevant beyond that only if the agent passes a longer
+`wait_seconds` or you raise `AQ_WAIT_SECONDS`.
 
 - **Claude Code**: a call that sends no response and no progress notification for 5 minutes (HTTP servers) aborts.
   Change the window with `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (milliseconds, `0` disables it). The overall limit is
@@ -230,8 +231,9 @@ Add this to your `CLAUDE.md` or `AGENTS.md`:
 
 > For any decision that needs several questions or a lot of context, use the MCP tool `ask_user` instead of asking in
 > the terminal, but only for open questions or choices you cannot settle alone: never to have me approve a plan or a
-> change (present those in your reply). If the result is `pending`, call `get_answers` with the `session_id` and never
-> re-ask the same questions. If I tell you I have answered, call `get_answers` with the `session_id` of that session.
+> change (present those in your reply). If the result is `pending`, call `get_answers` with the `session_id` again until
+> the status is `answered` or `declined`, and never re-ask the same questions. If I tell you I have answered, call
+> `get_answers` with the `session_id` of that session.
 
 The tool description already tells the agent the same things, and says it can run the call in the background if the client
 supports it. The snippet makes the behaviour reliable.
@@ -252,9 +254,9 @@ The result lists `ask_user`, `get_answers` and `update_questions`. On a `server`
 
 ## What happens on the first question
 
-By default `ask_user` does not wait. It creates the form, returns `pending` with the form URL, and the agent carries on
-and calls `get_answers` when it needs your answers. If your client cuts long calls, or you prefer the agent to block, see
-the waiting rules in [Concepts](concepts.md#waiting) and the timeout tips in
+By default `ask_user` waits 45 seconds. If you have not answered, it returns `pending` with the form URL and the agent
+calls `get_answers` again, until you answer: you never have to tell it. If your client cuts calls earlier, or you prefer
+the agent not to block, see the waiting rules in [Concepts](concepts.md#waiting) and the timeout tips in
 [Troubleshooting](troubleshooting.md#the-call-times-out-or-the-agent-says-pending).
 
 Tool reference: [MCP tools](../reference/mcp-tools.md).

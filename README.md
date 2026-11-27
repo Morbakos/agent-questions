@@ -85,7 +85,9 @@ working. Once you have answered, the agent calls `get_answers` and receives:
 }
 ```
 
-The agent can also pass `wait_seconds` (up to 3600) to keep the call open until you answer.
+The call waits 45 seconds for your answers (`AQ_WAIT_SECONDS`), then returns `pending`; the agent is told to call
+`get_answers` again until you answer, so you never have to tell it that you did. It can also pass `wait_seconds` (up to
+3600) to wait longer.
 
 ## Features
 

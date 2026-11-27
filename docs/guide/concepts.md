@@ -118,10 +118,12 @@ Change the title or reword one question and you get a new, empty session. To kee
 
 ## Waiting
 
-By default `ask_user` does not block: it returns `pending` at once with the `session_id` and the form URL. The agent
-keeps working, then calls `get_answers` when it needs the answers. The agent may instead pass `wait_seconds` (0 to 3600)
-to keep the call open until you answer. Your answers are never lost if the call ends first, but the agent is not
-notified of a late answer: tell it to call `get_answers`. See [Troubleshooting](troubleshooting.md).
+By default `ask_user` waits up to 45 seconds (`AQ_WAIT_SECONDS`) for your answers. If you have not answered by then it
+returns `pending` with the `session_id` and the form URL, and the agent is told to call `get_answers` again straight
+away, and to repeat until you answer or decline. You therefore never have to tell the agent that you answered. The agent
+may pass `wait_seconds` (0 to 3600) to wait longer or not at all, and `AQ_WAIT_SECONDS=0` makes calls return at once.
+Your answers are never lost if the agent stops polling, but it is then not notified of a late answer: tell it to call
+`get_answers`. See [Troubleshooting](troubleshooting.md).
 
 ## Vocabulary
 

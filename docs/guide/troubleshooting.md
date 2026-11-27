@@ -7,21 +7,23 @@ logged at that level only; 401 and 403 refusals are always logged at `warn` with
 
 ### The call times out or the agent says `pending`
 
-Cause: by default `ask_user` does not wait; it returns `pending` at once with a `session_id` and the form URL. It also
-returns `pending` when the `wait_seconds` the agent asked for is over, or an error if the client cut the call.
+Cause: `ask_user` waits 45 seconds by default (`AQ_WAIT_SECONDS`), then returns `pending` with a `session_id` and the
+form URL; the agent is told to call `get_answers` again until you answer. It also returns `pending` when the
+`wait_seconds` the agent asked for is over, or an error if the client cut the call.
 
 Fix:
 
 - Your answers are not lost. They are stored with your draft even when no call is waiting.
-- Tell the agent: "I answered, fetch my answers." It calls `get_answers` with the `session_id`.
+- If the agent stopped polling, tell it: "I answered, fetch my answers." It calls `get_answers` with the `session_id`.
 - If the client cuts long calls before `wait_seconds`, raise its tool timeout (Codex: `tool_timeout_sec`, 60 s by
   default; Claude Code: idle window of 5 minutes for HTTP servers, see
   [Connect your agent](connect-your-agent.md#tool-call-timeouts)), or let the agent poll with `get_answers`.
-- To make the server wait by default, set `AQ_WAIT_SECONDS` (0 to 3600).
+- If your client cuts calls earlier than 45 seconds, lower `AQ_WAIT_SECONDS` (0 to 3600); `0` makes calls return at once.
 
 ### The agent does not know I answered
 
-Cause: nothing notifies the agent of a late answer.
+Cause: the agent stopped polling before you answered (it ended its turn, or ran out of patience), and nothing notifies
+it of a late answer.
 
 Fix: ask it to call `get_answers`. If it lost the `session_id`, give it the one in the form URL
 (`http://127.0.0.1:4317/s/<session_id>`; the same page opens from "History"), or ask it to call `ask_user` again with

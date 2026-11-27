@@ -36,6 +36,12 @@ describe("MCP tool descriptions (e2e)", () => {
 		}
 	});
 
+	it("tell the agent to call get_answers again until the session closes, so the user never has to say 'I answered'", () => {
+		expect(descriptions.ask_user).toContain("waits up to 123 seconds");
+		expect(descriptions.ask_user).toContain("call get_answers with that session_id straight away");
+		expect(descriptions.ask_user).toContain("Do not stop and wait for the user to tell you they have answered");
+	});
+
 	it("give the relay instruction in ask_user when noOpen is on", () => {
 		expect(descriptions.ask_user).toContain("http://exemple:4317");
 	});

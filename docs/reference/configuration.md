@@ -32,7 +32,7 @@ Authentication details: [Authentication](../development/authentication.md) and
 ## Variables
 
 All variables are optional unless the table says otherwise. Empty strings are not treated as "unset" for the numeric
-variables: `AQ_PORT=` is rejected, `AQ_WAIT_SECONDS=` and `AQ_TRUST_PROXY=` evaluate to `0`.
+variables: `AQ_PORT=` is rejected, `AQ_WAIT_SECONDS=` and `AQ_TRUST_PROXY=` evaluate to `0` (for `AQ_WAIT_SECONDS`, that disables the default wait).
 
 ### Core
 
@@ -56,7 +56,7 @@ explicitly if the reverse proxy is on another host or container.
 
 | Variable          | Default | Accepted values                | Profile | Effect                                                                                                                                                                                                      |
 | ----------------- | ------- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AQ_WAIT_SECONDS` | `0`     | Integer 0 to 3600              | both    | Default of the `wait_seconds` tool parameter. `0`: tools return `pending` at once and the agent chooses to wait. Positive: tools block that long by default. Also changes the tool descriptions seen by agents. |
+| `AQ_WAIT_SECONDS` | `45`    | Integer 0 to 3600              | both    | Default of the `wait_seconds` tool parameter. Positive: tools block that long by default, then return `pending`, and the agent is told to call `get_answers` again until the session closes. `0`: tools return `pending` at once and the agent chooses to wait. Also changes the tool descriptions seen by agents. |
 | `AQ_NO_OPEN`      | unset   | `1` (any other value is ignored) | local   | Do not open the browser when a question session is created. In the `server` profile this is always on, whatever the value. When active, the server asks the agent to give the user the list address first. |
 
 ### stdio launcher

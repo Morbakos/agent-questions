@@ -98,8 +98,12 @@ describe("server profile", () => {
 });
 
 describe("hardening settings", () => {
-	it("does not block by default: AQ_WAIT_SECONDS is 0", () => {
-		expect(loadConfig({}).defaultWaitSeconds).toBe(0);
+	it("waits 45 seconds by default, under the usual client tool timeouts", () => {
+		expect(loadConfig({}).defaultWaitSeconds).toBe(45);
+	});
+
+	it("AQ_WAIT_SECONDS=0 makes the tools never block by default", () => {
+		expect(loadConfig({ AQ_WAIT_SECONDS: "0" }).defaultWaitSeconds).toBe(0);
 	});
 
 	it("validates AQ_WAIT_SECONDS (integer from 0 to 3600)", () => {

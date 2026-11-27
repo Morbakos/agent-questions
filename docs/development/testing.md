@@ -43,7 +43,7 @@ Files: `packages/server/test/*.e2e-spec.ts`, run by `vitest.config.e2e.ts` (20 s
 | `hardening.e2e-spec.ts`              | Security headers, CORS, JSON 404s, logs                                                 |
 | `mcp.e2e-spec.ts`                    | The three tools through an in-memory MCP client (no network)                            |
 | `mcp-descriptions.e2e-spec.ts`       | Tool descriptions follow the configuration                                              |
-| `mcp-nonblocking.e2e-spec.ts`        | Default `wait_seconds` of 0                                                             |
+| `mcp-nonblocking.e2e-spec.ts`        | `AQ_WAIT_SECONDS=0` (the opt-out): tools return `pending` at once                       |
 
 The full application is built with `createTestApplication({ config })` (`src/test-helpers.ts`), which applies the same `setupApplication` as `main.ts`. The application is not initialized for you:
 

@@ -52,7 +52,7 @@ come from `packages/shared/src/schema.ts` and `packages/shared/src/limits.ts`; t
 
 | Id      | Rule                                                                                                                              |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| RG-W-01 | Waiting is chosen per call with `wait_seconds` (0 to 3600). Without it, the server default applies (`AQ_WAIT_SECONDS`, `0`).      |
+| RG-W-01 | Waiting is chosen per call with `wait_seconds` (0 to 3600). Without it, the server default applies (`AQ_WAIT_SECONDS`, `45`).     |
 | RG-W-02 | With 0, the call returns `pending` at once.                                                                                       |
 | RG-W-03 | A wait ends on answer, decline, timeout, the client dropping the call, or server shutdown. The agent then gets the current state. |
 | RG-W-04 | The agent is not notified of a late answer. Answers are kept and fetched with `get_answers`.                                      |

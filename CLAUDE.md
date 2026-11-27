@@ -169,10 +169,13 @@ remplacer l'émetteur (polling SQLite, par exemple).
   attente ou que ses réponses n'ont pas été livrées (`delivered_at`). Changer le titre ou une question crée une nouvelle session.
 - **Édition par l'agent** : `update_questions` remplace les questions d'une session en attente, recalcule le hash et
   incrémente `revision`. L'UI sonde la session toutes les 5 s et se met à jour si `revision` change.
-- **Attente choisie par l'agent** : `ask_user`, `update_questions` et `get_answers` ne bloquent **pas** par défaut
-  (`AQ_WAIT_SECONDS` = 0) : ils rendent `pending` avec le `session_id` et l'adresse. L'agent attend avec un `wait_seconds`
-  positif (jusqu'à 3600 s). Il n'est pas prévenu d'une réponse tardive : c'est à l'utilisateur de lui dire de rappeler
-  `get_answers` (documenté dans le README).
+- **Attente par défaut = long polling répété par l'agent** : `ask_user`, `update_questions` et `get_answers` attendent
+  `AQ_WAIT_SECONDS` (45 s par défaut, sous le délai de 60 s de Codex) puis rendent `pending` avec le `session_id` et
+  l'adresse ; la description et le message `pending` demandent à l'agent de rappeler `get_answers` aussitôt, jusqu'à
+  `answered` / `declined`. C'est le seul moyen compatible avec tous les clients : MCP ne sait pas pousser une réponse
+  (extension `io.modelcontextprotocol/tasks` : spécifiée, mais voir « Pistes »). `wait_seconds` (jusqu'à 3600 s) change le délai par appel ; `AQ_WAIT_SECONDS=0` rend `pending` aussitôt.
+  Un agent qui termine son tour sur `pending` n'est pas prévenu d'une réponse tardive : l'utilisateur lui dit de
+  rappeler `get_answers`.
 - **Taille de la base** : ~3 Ko par session ; le reste est le WAL, que `createOrm` borne (`wal_autocheckpoint = 100`,
   `journal_size_limit`). **Ne jamais écrire en base dans une route lue en boucle** (l'UI sonde toutes les 5 s) : c'est
   pourquoi `GET /api/sessions/:id` n'écrit plus `last_seen_at`.
@@ -193,10 +196,11 @@ les modifier change le comportement des agents.
 - `ask_user` exclut explicitement la validation d'un plan (« NOT for asking the user to approve… ») : les agents s'en
   servaient comme d'un bouton « OK ». Un test en garde la formulation.
 - Elle suggère de l'exécuter en tâche de fond, de façon conditionnelle (« if your client can »).
-- Par défaut l'appel ne bloque pas : elle dit de poursuivre ce qui ne dépend pas des réponses, d'appeler `get_answers`
-  quand il le faut, et de ne passer `wait_seconds` que si l'agent ne peut plus avancer (`waitingAdvice`, qui suit
-  `AQ_WAIT_SECONDS`). Risque connu : un modèle qui oublie les réponses ou boucle sur `get_answers` sans `wait_seconds` ;
-  le message `pending` redonne la consigne.
+- Par défaut l'appel attend 45 s : sur `pending`, elle dit de rappeler `get_answers` aussitôt avec le `session_id`
+  (qui attend à nouveau), jusqu'à `answered` / `declined`, sauf travail utile à faire, et de ne pas attendre que
+  l'utilisateur dise qu'il a répondu (`waitingAdvice`, qui suit `AQ_WAIT_SECONDS` ; avec 0, elle dit de poursuivre ce
+  qui ne dépend pas des réponses). Risque connu : un modèle qui termine son tour sur `pending` ou oublie le
+  `session_id` ; le message `pending` redonne la consigne.
 - Avec `AQ_NO_OPEN=1` (Docker), `relayHintOf` (aussi envoyé en `instructions` du serveur MCP) demande à l'agent de donner
   l'adresse de la liste **avant** un appel unique à `ask_user`.
 
@@ -280,8 +284,8 @@ curl -s -X POST http://127.0.0.1:4317/api/mcp -H 'Content-Type: application/json
 ```
 
 Pour répondre sans navigateur : `POST /api/sessions/<id>/answers` avec `{"<question_id>":{"selected":["<option_id>"],"text":""}}`.
-Un `ask_user` sans `wait_seconds` rend `pending` aussitôt ; avec un `wait_seconds` positif il se termine dès que cette
-requête est envoyée.
+Un `ask_user` sans `wait_seconds` attend `AQ_WAIT_SECONDS` (45 s) ; avec `wait_seconds: 0` il rend `pending` aussitôt ;
+avec un `wait_seconds` positif il se termine dès que cette requête est envoyée.
 
 ## Docker
 
@@ -298,6 +302,12 @@ Piège : le port est publié sur le `127.0.0.1` de la machine qui fait tourner D
 - Vérifier que les autres clients (Codex, etc.) savent parler MCP HTTP (avec en-têtes pour un jeton).
 - Délai d'attente des outils côté clients (`tool_timeout_sec` de Codex…) face à un `wait_seconds` élevé.
 - Réponse **poussée** à l'agent plutôt que relevée par `get_answers` : les *channels* de Claude Code sont en research
-  preview ; les tasks MCP (`io.modelcontextprotocol/tasks`) ne sont gérées par aucun client.
+  preview. Tasks MCP (`io.modelcontextprotocol/tasks`, spec 2026-07-28) : **différées, pas impossibles**. Le SDK serveur
+  2.4 permet d'ajouter des méthodes d'extension (`mcp.server.setRequestHandler(...)` +
+  `registerCapabilities({ extensions })`, comme `ext/skills`), et `@modelcontextprotocol/ext-tasks` (0.2.x) fournit les
+  schémas `core/v2` mais **seulement le côté client**, aucun runtime serveur. Blocage : `@nestjs/mcp` (jusqu'à 0.0.5)
+  n'expose ni le `McpServer` ni `McpServerFactory` (pas d'export, `exports` limité à `.` et `./testing`), seulement une
+  option `filter` de primitives. Aucun client n'est connu pour les envoyer. À reprendre si `@nestjs/mcp` ajoute un
+  point d'accroche, avec `taskId` = `session_id` (état déduit de la session, `completed` pour un refus).
 - `get_answers` est redondant avec `ask_user` + `session_id`, mais le supprimer casserait les consignes déjà écrites.
 - Pas de nettoyage automatique des anciennes sessions. Les tests E2E ne couvrent pas Docker (le CI le teste à part).
