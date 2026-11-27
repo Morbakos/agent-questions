@@ -167,9 +167,12 @@ remplacer l'émetteur (polling SQLite, par exemple).
 - **Serveur MCP sans état** : pas de `Mcp-Session-Id`, un `McpServer` et un transport par requête.
 - **Reprise idempotente** : `findOrCreate` retrouve une session par hash du **titre et des questions**, tant qu'elle est en
   attente ou que ses réponses n'ont pas été livrées (`delivered_at`). Changer le titre ou une question crée une nouvelle session.
-- **Édition par l'agent** : `update_questions` remplace les questions d'une session en attente, recalcule le hash et
-  incrémente `revision`. L'UI sonde la session toutes les 5 s et se met à jour si `revision` change.
-- **Attente par défaut = long polling répété par l'agent** : `ask_user`, `update_questions` et `get_answers` attendent
+- **Édition par l'agent** : `update_questions` **ajoute ou remplace par `id`** (jamais de suppression ; une nouvelle
+  question va à la fin ou après `after_id`), `remove_questions` supprime (`destructiveHint: true`, refuse de vider la
+  session), `get_session` lit titre, `revision` et questions (jamais le brouillon ni les réponses). Chaque écriture
+  recalcule le hash, incrémente `revision` et accepte `expected_revision` (409 si périmé) ; le résultat `pending`
+  rend `revision`. L'UI sonde la session toutes les 5 s et se met à jour si `revision` change.
+- **Attente par défaut = long polling répété par l'agent** : `ask_user`, `update_questions`, `remove_questions` et `get_answers` attendent
   `AQ_WAIT_SECONDS` (45 s par défaut, sous le délai de 60 s de Codex) puis rendent `pending` avec le `session_id` et
   l'adresse ; la description et le message `pending` demandent à l'agent de rappeler `get_answers` aussitôt, jusqu'à
   `answered` / `declined`. C'est le seul moyen compatible avec tous les clients : MCP ne sait pas pousser une réponse
@@ -190,7 +193,7 @@ remplacer l'émetteur (polling SQLite, par exemple).
 
 ## Les descriptions d'outils sont des prompts
 
-Les descriptions de `ask_user` / `get_answers`, celle de `wait_seconds` et le message `pending` sont lus par les modèles :
+Les descriptions de `ask_user` / `get_answers` / `get_session` / `update_questions` / `remove_questions`, celle de `wait_seconds` et le message `pending` sont lus par les modèles :
 les modifier change le comportement des agents.
 
 - `ask_user` exclut explicitement la validation d'un plan (« NOT for asking the user to approve… ») : les agents s'en

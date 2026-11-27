@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { type McpContext, Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { type Question, QuestionSchema } from "@agent-questions/shared";
+import { MAX_QUESTIONS_PER_SESSION, type Question, QuestionSchema } from "@agent-questions/shared";
 import { getRuntimeConfig } from "@app/config/runtime-config.js";
 import { UiHub } from "@app/events/ui-hub.js";
 import { type AuthenticatedRequest, QuestionResponder } from "@app/mcp/question-responder.js";
@@ -26,8 +26,16 @@ function assertUniqueIds(questions: Question[]): void {
 const descriptionConfig = getRuntimeConfig();
 const relayHint = relayHintOf(descriptionConfig);
 
+/** Optimistic-concurrency guard shared by the editing tools: the edit is refused if the session moved on. */
+const expectedRevisionField = z
+	.number()
+	.int()
+	.min(0)
+	.optional()
+	.describe("Revision you based this edit on (from get_session or the previous edit); refused if it is stale");
+
 /**
- * The three MCP tools (`ask_user`, `get_answers`, `update_questions`). The session owner is the user that
+ * The MCP tools (`ask_user`, `get_answers`, `get_session`, `update_questions`, `remove_questions`). The session owner is the user that
  * authentication established on the `/mcp` HTTP request (API token or local profile): never a tool argument.
  * Everything after the session exists (owner, waiting, result) is `QuestionResponder`'s.
  */
@@ -59,7 +67,7 @@ export class QuestionTools {
 		annotations: { idempotentHint: true, destructiveHint: false, openWorldHint: false },
 		inputSchema: z.object({
 			title: z.string().max(120).optional().describe("Short title of this question set"),
-			questions: z.array(QuestionSchema).min(1).max(30),
+			questions: z.array(QuestionSchema).min(1).max(MAX_QUESTIONS_PER_SESSION),
 			session_id: z
 				.uuid()
 				.optional()
@@ -122,19 +130,49 @@ export class QuestionTools {
 	}
 
 	@Tool({
-		name: "update_questions",
-		title: "Edit the questions of a pending session",
+		name: "get_session",
+		title: "Read the questions of a session",
 		description:
-			"Replace the questions (and optionally the title) of a session the user has not answered yet, e.g. to " +
-			"fix a mistake or refine an option. Send the COMPLETE new list of questions, not a diff. The open form " +
-			"refreshes by itself and the user's draft is kept for the questions whose id is unchanged. Keep the ids " +
-			"of questions you only reword. Fails if the session is already answered or declined: call get_answers. " +
-			"Like ask_user, it waits for the answers only if wait_seconds says so.",
-		annotations: { idempotentHint: true, openWorldHint: false },
+			"Read the current title, revision and questions of a session you created with ask_user, e.g. when you " +
+			"lost track of what the form contains before editing it with update_questions or remove_questions. It " +
+			"does not wait, and it never returns the user's draft or answers (use get_answers for the answers).",
+		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+		inputSchema: z.object({ session_id: z.uuid().describe("Session returned by ask_user") }),
+	})
+	async getSession({ session_id }: { session_id: string }, context: McpContext<AuthenticatedRequest>) {
+		const owner = this.responder.owner(context);
+		return this.responder.describe(await this.mustGetSession(owner, session_id));
+	}
+
+	@Tool({
+		name: "update_questions",
+		title: "Add or modify questions of a pending session",
+		description:
+			"Add questions to, or modify questions of, a session the user has not answered yet, e.g. to fix a mistake " +
+			"or refine an option. It never removes a question (use remove_questions for that). Send only the " +
+			"questions to add or change: one whose id already exists is replaced in place (send it complete, not a " +
+			"diff), one with a new id is added at the end, or after the question named by after_id. Keep the id of a " +
+			"question you only reword. The open form refreshes by itself and the user's draft is kept for the " +
+			"questions that remain. Pass expected_revision (from get_session or a previous edit) to refuse the edit " +
+			"if the questions changed meanwhile. Fails if the session is already answered or declined: call " +
+			"get_answers. Like ask_user, it waits for the answers only if wait_seconds says so.",
+		annotations: { idempotentHint: true, destructiveHint: false, openWorldHint: false },
 		inputSchema: z.object({
 			session_id: z.uuid().describe("Session returned by ask_user"),
-			questions: z.array(QuestionSchema).min(1).max(30),
+			questions: z
+				.array(QuestionSchema)
+				.min(1)
+				.max(MAX_QUESTIONS_PER_SESSION)
+				.optional()
+				.describe("Questions to add or replace, by id; the other questions are left untouched"),
 			title: z.string().max(120).optional().describe("New title; unchanged if omitted"),
+			after_id: z
+				.string()
+				.optional()
+				.describe(
+					"Id of an existing question after which the NEW questions are inserted (default: at the end)",
+				),
+			expected_revision: expectedRevisionField,
 			wait_seconds: waitSecondsField(
 				descriptionConfig,
 				"Waiting blocks you until the user answers: set it only when you have nothing else to do.",
@@ -146,23 +184,92 @@ export class QuestionTools {
 			session_id,
 			questions,
 			title,
+			after_id,
+			expected_revision,
 			wait_seconds,
-		}: { session_id: string; questions: Question[]; title?: string; wait_seconds?: number },
+		}: {
+			session_id: string;
+			questions?: Question[];
+			title?: string;
+			after_id?: string;
+			expected_revision?: number;
+			wait_seconds?: number;
+		},
 		context: McpContext<AuthenticatedRequest>,
 	) {
-		assertUniqueIds(questions);
+		assertUniqueIds(questions ?? []);
 		const owner = this.responder.owner(context);
-		const current = await this.sessions.get(owner, session_id);
-		if (!current) {
-			throw new NotFoundException(`Unknown session_id: ${session_id}`);
-		}
-		if (current.status !== "pending") {
-			throw new ConflictException(
-				`Session already ${current.status}: it cannot be edited. Call get_answers with this session_id.`,
-			);
-		}
-		const session = await this.sessions.updateQuestions(owner, session_id, title, questions);
+		await this.mustBePendingSession(owner, session_id);
+		const session = await this.sessions.updateQuestions(owner, session_id, {
+			title,
+			questions,
+			afterId: after_id,
+			expectedRevision: expected_revision,
+		});
 		this.logger.log(`session ${session.id}: questions updated (revision ${session.revision})`);
 		return this.responder.waitAndRespond(owner, session, wait_seconds, context);
+	}
+
+	@Tool({
+		name: "remove_questions",
+		title: "Remove questions from a pending session",
+		description:
+			"DESTRUCTIVE: remove questions from a session the user has not answered yet; whatever the user already " +
+			"typed for them is lost. Use it only for questions that should not be asked at all anymore. Give the ids " +
+			"of the questions to remove (see get_session); a session must keep at least one question. Pass " +
+			"expected_revision (from get_session or a previous edit) to refuse the removal if the questions changed " +
+			"meanwhile. Fails if the session is already answered or declined: call get_answers. Like ask_user, it " +
+			"waits for the answers only if wait_seconds says so.",
+		annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false },
+		inputSchema: z.object({
+			session_id: z.uuid().describe("Session returned by ask_user"),
+			question_ids: z
+				.array(z.string())
+				.min(1)
+				.max(MAX_QUESTIONS_PER_SESSION)
+				.describe("Ids of the questions to remove"),
+			expected_revision: expectedRevisionField,
+			wait_seconds: waitSecondsField(
+				descriptionConfig,
+				"Waiting blocks you until the user answers: set it only when you have nothing else to do.",
+			),
+		}),
+	})
+	async removeQuestions(
+		{
+			session_id,
+			question_ids,
+			expected_revision,
+			wait_seconds,
+		}: { session_id: string; question_ids: string[]; expected_revision?: number; wait_seconds?: number },
+		context: McpContext<AuthenticatedRequest>,
+	) {
+		const owner = this.responder.owner(context);
+		await this.mustBePendingSession(owner, session_id);
+		const session = await this.sessions.removeQuestions(owner, session_id, {
+			ids: [...new Set(question_ids)],
+			expectedRevision: expected_revision,
+		});
+		this.logger.log(`session ${session.id}: questions removed (revision ${session.revision})`);
+		return this.responder.waitAndRespond(owner, session, wait_seconds, context);
+	}
+
+	private async mustGetSession(owner: string, sessionId: string) {
+		const session = await this.sessions.get(owner, sessionId);
+		if (!session) {
+			throw new NotFoundException(`Unknown session_id: ${sessionId}`);
+		}
+		return session;
+	}
+
+	/** @throws ConflictException (readable by the agent) when the session is closed: it can only be read with get_answers. */
+	private async mustBePendingSession(owner: string, sessionId: string) {
+		const session = await this.mustGetSession(owner, sessionId);
+		if (session.status !== "pending") {
+			throw new ConflictException(
+				`Session already ${session.status}: it cannot be edited. Call get_answers with this session_id.`,
+			);
+		}
+		return session;
 	}
 }

@@ -33,7 +33,7 @@ One row per question session (a form sent by an agent).
 | `draft`          | TEXT    | no   | `'{}'`      | JSON map of question id to Answer: the user's in-progress answers.                                          |
 | `answers`        | TEXT    | yes  | `NULL`      | JSON map of question id to Answer, set when the user submits.                                               |
 | `status`         | TEXT    | no   | `'pending'` | `pending`, `answered` or `declined`. No `CHECK` constraint: the application enforces the values.            |
-| `revision`       | INTEGER | no   | `0`         | Incremented by each `update_questions`.                                                                     |
+| `revision`       | INTEGER | no   | `0`         | Incremented by each edit of the questions.                                                                  |
 | `decline_reason` | TEXT    | yes  | `NULL`      | Text typed by the user when declining (may be empty).                                                       |
 | `created_at`     | INTEGER | no   |             | Creation time.                                                                                              |
 | `answered_at`    | INTEGER | yes  | `NULL`      | Closing time, for both an answer and a decline. `NULL` while pending.                                       |
@@ -125,7 +125,7 @@ columns. `answers` and `draft` are keyed by question id, and `selected` holds op
              ask_user (new)
                   |
                   v
-             +---------+   update_questions: revision += 1, new hash
+             +---------+   update/remove_questions: revision += 1, new hash
              | pending |------------------------------+
              +---------+<-----------------------------+
               |       |
@@ -143,14 +143,14 @@ columns. `answers` and `draft` are keyed by question id, and `selected` holds op
 
 - **Created** by `ask_user` with `status = pending`, `revision = 0`, empty draft, `answers = NULL`. A user may have at
   most 100 pending sessions; the 101st `ask_user` fails.
-- **While pending**: the user's draft is saved by `PUT /api/sessions/:id/draft`; the agent may replace the questions
-  with `update_questions`. That keeps the draft entries of surviving question ids (dropping removed options from
+- **While pending**: the user's draft is saved by `PUT /api/sessions/:id/draft`; the agent may add or modify questions
+  with `update_questions` and remove some with `remove_questions`. That keeps the draft entries of surviving question ids (dropping removed options from
   `selected`, and the notes attached to them; all notes are dropped if the question no longer allows notes),
   recomputes `hash`, and adds one to `revision`.
 - **Closed** by the user, only by the owner: `answered` (answers validated against the questions) or `declined`. Both set
   `answered_at`. A closed session never changes again: it cannot be edited, answered or declined a second time (`409`).
   An administrator can read it but not alter it.
-- **Delivered**: when `ask_user`, `get_answers` or `update_questions` returns the `answered` or `declined` result to the
+- **Delivered**: when `ask_user`, `get_answers`, `update_questions` or `remove_questions` returns the `answered` or `declined` result to the
   agent, `delivered_at` is set if it was still empty. It is never changed afterwards.
 
 ### Hash and idempotent resume

@@ -62,7 +62,7 @@ Agents retry and clients replay calls. To avoid duplicate forms, `findOrCreate` 
 
 Changing the title or any question yields a new hash and therefore a new session. Passing `session_id` skips the hash and returns that session as is (404 if it is unknown or belongs to someone else). A user can have at most 100 pending sessions (`MAX_PENDING_PER_OWNER`); beyond that `ask_user` fails with a 409.
 
-`update_questions` is the supported way to edit a pending session: it replaces the questions, recomputes the hash, increments `revision`, and keeps the user's draft for the questions that still exist (minus options that disappeared).
+A pending session is edited with `update_questions` (adds new questions, or replaces existing ones by `id`; never removes) and `remove_questions` (destructive). `get_session` reads the current title, `revision` and questions without waiting, and never returns the draft or the answers. Every edit recomputes the hash, increments `revision`, and keeps the user's draft for the questions that still exist (minus options that disappeared); both editing tools accept `expected_revision` and fail with a 409 if the session moved on, which stops two writers from overwriting each other. The `pending` result carries the current `revision` so the agent can chain edits.
 
 ## Live updates: the UI hub
 

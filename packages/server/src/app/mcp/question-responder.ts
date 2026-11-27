@@ -79,6 +79,15 @@ export class QuestionResponder {
 		}
 	}
 
+	/**
+	 * Read-only description of a session: what an agent needs to edit it (title, revision, questions, form address).
+	 * It leaves out the user's draft and answers, and waits for nothing.
+	 */
+	describe(session: Session) {
+		const { id, status, title, revision, questions } = session;
+		return json({ session_id: id, status, title, revision, url: this.urlOf(session), questions });
+	}
+
 	/** Address of the session's form in the UI, given to the agent (and opened in the browser). */
 	private urlOf({ id }: Session): string {
 		const { baseUrl } = this.cfg;
@@ -133,6 +142,7 @@ export class QuestionResponder {
 		return json({
 			status: "pending",
 			session_id: session.id,
+			revision: session.revision,
 			url: this.urlOf(session),
 			message:
 				defaultWaitSeconds > 0

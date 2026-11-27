@@ -249,7 +249,7 @@ curl -s -X POST http://127.0.0.1:4317/api/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-The result lists `ask_user`, `get_answers` and `update_questions`. On a `server` deployment add
+The result lists `ask_user`, `get_answers`, `get_session`, `update_questions` and `remove_questions`. On a `server` deployment add
 `-H 'Authorization: Bearer aq_...'`.
 
 ## What happens on the first question

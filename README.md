@@ -91,7 +91,8 @@ The call waits 45 seconds for your answers (`AQ_WAIT_SECONDS`), then returns `pe
 
 ## Features
 
-- Three MCP tools: `ask_user`, `get_answers`, `update_questions`.
+- Five MCP tools: `ask_user`, `get_answers`, `get_session`, `update_questions` (add or modify questions) and
+  `remove_questions` (destructive).
 - Single-choice, multiple-choice and free-text questions, with markdown, code context, recommended options, an "Other"
   field and a note per selected option.
 - Drafts saved as you type; answers are stored even if the agent's call has timed out.

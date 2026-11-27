@@ -53,16 +53,16 @@ Three switches, all optional:
 
 - `required` (default `true`): a required question must be answered before you can send. An optional one shows
   "(facultatif)".
-- `allow_other` (default `true`): choice questions get a free-text "Autre" field. `false` removes it.
+- `allow_other` (default `true`): choice questions get a free-text "Other" field. `false` removes it.
 - `allow_notes` (default `true`): each option you pick can carry an optional note ("+ Add a note").
   `false` removes it.
 
 A question counts as answered when:
 
 - `text`: the text is not blank;
-- `single` / `multi`: at least one option is picked, or "Autre" is allowed and its text is not blank.
+- `single` / `multi`: at least one option is picked, or "Other" is allowed and its text is not blank.
 
-In a `single` question, picking an option clears "Autre", and typing in "Autre" clears the picked option. In `multi`
+In a `single` question, picking an option clears "Other", and typing in "Other" clears the picked option. In `multi`
 they can be combined.
 
 ## Answers
@@ -85,7 +85,7 @@ What the agent receives for an answered session:
 ```
 
 - `selected` lists the picked options with their label. `note` is absent when empty.
-- `text` is the free text: the answer of a `text` question, or the "Autre" field. It is absent when empty.
+- `text` is the free text: the answer of a `text` question, or the "Other" field. It is absent when empty.
 - A declined session returns `{ "status": "declined", "session_id": "...", "reason": "..." }`.
 - A session still waiting returns `{ "status": "pending", "session_id": "...", "url": "...", "message": "..." }`.
 
@@ -99,8 +99,10 @@ come back: the form is restored. The footer shows "Draft saved at HH:mm", or
 
 ## Revision and edits by the agent
 
-The agent can replace the questions of a pending session with `update_questions` (the complete new list, not a diff).
-Each replacement increments the session's `revision`. Your draft is kept for questions whose `id` is unchanged, minus
+The agent can change a pending session. `update_questions` adds questions or replaces existing ones by `id` (it never
+removes one), and `remove_questions` removes questions (what you already typed for them is lost). `get_session` lets the
+agent re-read the current questions when it has lost track. Each edit increments the session's `revision`, and the agent
+can pass the `revision` it based the edit on so that a stale edit is refused. Your draft is kept for questions that remain, minus
 options that no longer exist. The open form notices within 5 seconds and offers the new version instead of swapping it
 under your fingers: see [Using the UI](using-the-ui.md#when-the-agent-edits-the-questions).
 

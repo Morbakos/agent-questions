@@ -133,7 +133,8 @@ describe("submit and decline", () => {
 			() => store.submit(OWNER, s.id, {}),
 			() => store.decline(OWNER, s.id, ""),
 			() => store.saveDraft(OWNER, s.id, {}),
-			() => store.updateQuestions(OWNER, s.id, undefined, [textQuestion()]),
+			() => store.updateQuestions(OWNER, s.id, { questions: [textQuestion()] }),
+			() => store.removeQuestions(OWNER, s.id, { ids: ["libre"] }),
 		]) {
 			await expect(act()).rejects.toThrowError(expect.objectContaining({ status: 409 }));
 		}
@@ -147,25 +148,93 @@ describe("submit and decline", () => {
 });
 
 describe("updateQuestions", () => {
-	it("replaces the questions, increments the revision and changes the hash", async () => {
+	it("replaces a question in place, increments the revision and changes the hash", async () => {
 		const s = await create();
-		const updated = await store.updateQuestions(OWNER, s.id, "Nouveau titre", [
-			textQuestion({ prompt: "Nouvelle" }),
-		]);
+		const reworded = textQuestion({ prompt: "Nouvelle" });
+		const updated = await store.updateQuestions(OWNER, s.id, { title: "Nouveau titre", questions: [reworded] });
 		expect(updated.revision).toBe(s.revision + 1);
 		expect(updated.title).toBe("Nouveau titre");
-		expect(updated.questions).toHaveLength(1);
+		expect(updated.questions.map((question) => question.id)).toEqual(["choix", "libre"]);
+		expect(updated.questions[1]?.prompt).toBe("Nouvelle");
 		// The new content is found by findOrCreate (hash recomputed).
 		const found = await store.findOrCreate(OWNER, {
 			title: "Nouveau titre",
-			questions: [textQuestion({ prompt: "Nouvelle" })],
+			questions: [singleQuestion(), reworded],
 		});
 		expect(found.session.id).toBe(s.id);
 	});
 
+	it("never removes the questions it does not mention", async () => {
+		const s = await create();
+		const updated = await store.updateQuestions(OWNER, s.id, { questions: [textQuestion({ prompt: "x" })] });
+		expect(updated.questions).toHaveLength(2);
+		expect(updated.questions[0]).toEqual(singleQuestion());
+	});
+
+	it("adds a new question at the end by default", async () => {
+		const s = await create();
+		const updated = await store.updateQuestions(OWNER, s.id, { questions: [textQuestion({ id: "extra" })] });
+		expect(updated.questions.map((question) => question.id)).toEqual(["choix", "libre", "extra"]);
+	});
+
+	it("inserts the new questions after after_id, keeping their order", async () => {
+		const s = await create();
+		const updated = await store.updateQuestions(OWNER, s.id, {
+			questions: [textQuestion({ id: "n1" }), textQuestion({ id: "n2" })],
+			afterId: "choix",
+		});
+		expect(updated.questions.map((question) => question.id)).toEqual(["choix", "n1", "n2", "libre"]);
+	});
+
+	it("does not move an existing question because of after_id", async () => {
+		const s = await create();
+		const updated = await store.updateQuestions(OWNER, s.id, {
+			questions: [textQuestion({ prompt: "x" })],
+			afterId: "choix",
+		});
+		expect(updated.questions.map((question) => question.id)).toEqual(["choix", "libre"]);
+	});
+
+	it("updates the title alone", async () => {
+		const s = await create("Ancien");
+		const updated = await store.updateQuestions(OWNER, s.id, { title: "Neuf" });
+		expect(updated).toMatchObject({ title: "Neuf", revision: s.revision + 1 });
+		expect(updated.questions).toEqual(s.questions);
+	});
+
 	it("keeps the title when none is provided", async () => {
 		const s = await create("Garde-moi");
-		expect((await store.updateQuestions(OWNER, s.id, undefined, [textQuestion()])).title).toBe("Garde-moi");
+		expect((await store.updateQuestions(OWNER, s.id, { questions: [textQuestion()] })).title).toBe("Garde-moi");
+	});
+
+	it("rejects an edit that changes nothing, an unknown after_id and too many questions (400)", async () => {
+		const s = await create();
+		for (const input of [
+			{},
+			{ questions: [textQuestion({ id: "n" })], afterId: "ghost" },
+			{ questions: Array.from({ length: 29 }, (_, i) => textQuestion({ id: `n${i}` })) },
+		]) {
+			await expect(store.updateQuestions(OWNER, s.id, input)).rejects.toThrowError(
+				expect.objectContaining({ status: 400 }),
+			);
+		}
+		expect((await store.get(OWNER, s.id))?.revision).toBe(s.revision);
+	});
+
+	it("refuses a stale expected revision (409) and accepts the current one", async () => {
+		const s = await create();
+		const updated = await store.updateQuestions(OWNER, s.id, {
+			questions: [textQuestion({ prompt: "1" })],
+			expectedRevision: s.revision,
+		});
+		await expect(
+			store.updateQuestions(OWNER, s.id, {
+				questions: [textQuestion({ prompt: "2" })],
+				expectedRevision: s.revision,
+			}),
+		).rejects.toThrowError(expect.objectContaining({ status: 409 }));
+		expect((await store.get(OWNER, s.id))?.questions[1]?.prompt).toBe("1");
+		expect(updated.revision).toBe(s.revision + 1);
 	});
 
 	it("keeps the draft of surviving questions, without the removed options", async () => {
@@ -174,15 +243,20 @@ describe("updateQuestions", () => {
 			choix: { selected: ["a", "b"], text: "" },
 			libre: { selected: [], text: "brouillon" },
 		});
-		const updated = await store.updateQuestions(OWNER, s.id, undefined, [
-			singleQuestion({
-				options: [
-					{ id: "b", label: "B" },
-					{ id: "c", label: "C" },
-				],
-			}),
-		]);
-		expect(updated.draft).toEqual({ choix: { selected: ["b"], text: "" } });
+		const updated = await store.updateQuestions(OWNER, s.id, {
+			questions: [
+				singleQuestion({
+					options: [
+						{ id: "b", label: "B" },
+						{ id: "c", label: "C" },
+					],
+				}),
+			],
+		});
+		expect(updated.draft).toEqual({
+			choix: { selected: ["b"], text: "" },
+			libre: { selected: [], text: "brouillon" },
+		});
 	});
 
 	it("drops draft notes of removed options and keeps those of kept options", async () => {
@@ -194,18 +268,64 @@ describe("updateQuestions", () => {
 			{ id: "b", label: "B" },
 			{ id: "c", label: "C" },
 		];
-		const updated = await store.updateQuestions(OWNER, s.id, undefined, [singleQuestion({ options })]);
+		const updated = await store.updateQuestions(OWNER, s.id, { questions: [singleQuestion({ options })] });
 		expect(updated.draft).toEqual({ choix: { selected: ["b"], text: "", notes: { b: "note B" } } });
 		// The kept draft must pass the submit validation (no "Note for unselected option").
-		const submitted = await store.submit(OWNER, s.id, { choix: updated.draft.choix ?? { selected: [], text: "" } });
+		const submitted = await store.submit(OWNER, s.id, {
+			choix: updated.draft.choix ?? { selected: [], text: "" },
+			libre: { selected: [], text: "ok" },
+		});
 		expect(submitted.status).toBe("answered");
 	});
 
 	it("drops all draft notes when the question no longer accepts notes", async () => {
 		const s = await create();
 		await store.saveDraft(OWNER, s.id, { choix: { selected: ["a"], text: "", notes: { a: "note A" } } });
-		const updated = await store.updateQuestions(OWNER, s.id, undefined, [singleQuestion({ allow_notes: false })]);
+		const updated = await store.updateQuestions(OWNER, s.id, {
+			questions: [singleQuestion({ allow_notes: false })],
+		});
 		expect(updated.draft).toEqual({ choix: { selected: ["a"], text: "" } });
+	});
+});
+
+describe("removeQuestions", () => {
+	it("removes the questions and their draft, increments the revision and changes the hash", async () => {
+		const s = await create();
+		await store.saveDraft(OWNER, s.id, {
+			choix: { selected: ["a"], text: "" },
+			libre: { selected: [], text: "brouillon" },
+		});
+		const updated = await store.removeQuestions(OWNER, s.id, { ids: ["libre"] });
+		expect(updated.questions.map((question) => question.id)).toEqual(["choix"]);
+		expect(updated.draft).toEqual({ choix: { selected: ["a"], text: "" } });
+		expect(updated.revision).toBe(s.revision + 1);
+		const found = await store.findOrCreate(OWNER, { title: s.title, questions: [singleQuestion()] });
+		expect(found.session.id).toBe(s.id);
+	});
+
+	it("rejects an unknown question id and removing every question (400)", async () => {
+		const s = await create();
+		for (const ids of [["ghost"], ["choix", "libre"]]) {
+			await expect(store.removeQuestions(OWNER, s.id, { ids })).rejects.toThrowError(
+				expect.objectContaining({ status: 400 }),
+			);
+		}
+		expect((await store.get(OWNER, s.id))?.questions).toHaveLength(2);
+	});
+
+	it("refuses a stale expected revision (409)", async () => {
+		const s = await create();
+		await store.updateQuestions(OWNER, s.id, { title: "Autre" });
+		await expect(
+			store.removeQuestions(OWNER, s.id, { ids: ["libre"], expectedRevision: s.revision }),
+		).rejects.toThrowError(expect.objectContaining({ status: 409 }));
+	});
+
+	it("does not find another user's session (404)", async () => {
+		const s = await create();
+		await expect(store.removeQuestions(OTHER, s.id, { ids: ["libre"] })).rejects.toThrowError(
+			expect.objectContaining({ status: 404 }),
+		);
 	});
 });
 

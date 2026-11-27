@@ -1,7 +1,7 @@
 # MCP tools reference
 
-Agent Questions exposes three MCP tools: [`ask_user`](#ask_user), [`get_answers`](#get_answers) and
-[`update_questions`](#update_questions). This page lists every parameter, result and error. For the concepts behind
+Agent Questions exposes five MCP tools: [`ask_user`](#ask_user), [`get_answers`](#get_answers),
+[`get_session`](#get_session), [`update_questions`](#update_questions) and [`remove_questions`](#remove_questions). This page lists every parameter, result and error. For the concepts behind
 them (sessions, waiting, idempotent resume) see [Concepts](../guide/concepts.md); to wire a client, see
 [Connect your agent](../guide/connect-your-agent.md).
 
@@ -68,7 +68,7 @@ Every tool returns one MCP `text` content block whose text is a JSON document (s
 
 ### Question
 
-Used by `ask_user.questions` and `update_questions.questions`. Source: `QuestionSchema` in
+Used by `ask_user.questions` and `update_questions.questions`, and returned by `get_session`. Source: `QuestionSchema` in
 `packages/shared/src/schema.ts`.
 
 | Field              | Type                                | Required                 | Default | Bounds and rules                                                                                              |
@@ -79,7 +79,7 @@ Used by `ask_user.questions` and `update_questions.questions`. Source: `Question
 | `header`           | string                              | no                       | none    | At most 60 characters. Short label shown in the outline; also used in "missing answer" messages.              |
 | `context_markdown` | string (markdown)                   | no                       | none    | At most 200,000 characters. Code, diffs, trade-offs; shown in a collapsible block.                            |
 | `options`          | array of [Option](#option)          | for `single` and `multi` | none    | At most 20. At least 2 for `single` and `multi`, with unique `id`s. Not validated for `text` and not displayed. |
-| `allow_other`      | boolean                             | no                       | `true`  | Adds a free-text "Autre" ("Other") field to `single`/`multi`. `false` removes it.                             |
+| `allow_other`      | boolean                             | no                       | `true`  | Adds a free-text "Other" field to `single`/`multi`. `false` removes it.                             |
 | `allow_notes`      | boolean                             | no                       | `true`  | Lets the user attach an optional note to each selected option (returned as `selected[].note`). `false` removes it. |
 | `required`         | boolean                             | no                       | `true`  | A required question must be answered before the user can submit.                                              |
 | `placeholder`      | string                              | no                       | none    | At most 200 characters.                                                                                       |
@@ -95,7 +95,7 @@ Used by `ask_user.questions` and `update_questions.questions`. Source: `Question
 
 ### `wait_seconds`
 
-Present on all three tools. Integer from 0 to 3600 (inclusive), optional. When omitted the value of `AQ_WAIT_SECONDS`
+Present on `ask_user`, `get_answers`, `update_questions` and `remove_questions`. Integer from 0 to 3600 (inclusive), optional. When omitted the value of `AQ_WAIT_SECONDS`
 is used (default `45`, under the usual client tool timeouts). Values above 3600 are rejected by the input schema.
 
 - `0`: the call does not wait; it returns the current state at once.
@@ -145,6 +145,7 @@ Example result when the user has not answered yet (the default behaviour):
 {
 	"status": "pending",
 	"session_id": "6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
+	"revision": 0,
 	"url": "http://127.0.0.1:4317/s/6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
 	"message": "The user has not answered yet. Tell the user the form is waiting at the url (they can open it if the page did not open by itself). Unless you have other useful work to do, call get_answers with this session_id straight away (it waits again) and repeat until the status is 'answered' or 'declined'. Do not stop and wait for the user to tell you they have answered. Do not re-ask the questions."
 }
@@ -167,28 +168,77 @@ Reads the state of a session created by `ask_user`, optionally waiting for the a
 An unknown `session_id` (or one owned by someone else) fails with `Unknown session_id: <id>`. A pending session
 also triggers the browser-opening rule described for `ask_user`.
 
+### `get_session`
+
+Title: "Read the questions of a session". Annotations: `readOnlyHint: true`, `idempotentHint: true`,
+`openWorldHint: false`.
+
+Reads the current title, revision and questions of a session, for an agent that lost track of what the form contains
+before editing it. It never waits and never returns the user's draft or answers (use `get_answers` for the answers).
+It works on a closed session too.
+
+| Parameter    | Type          | Required | Notes                      |
+| ------------ | ------------- | -------- | -------------------------- |
+| `session_id` | string (UUID) | yes      | Must belong to the caller. |
+
+Result:
+
+```json
+{
+	"session_id": "6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
+	"status": "pending",
+	"title": "Database choice",
+	"revision": 2,
+	"url": "http://127.0.0.1:4317/s/6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
+	"questions": [{ "id": "db", "prompt": "…", "type": "single", "options": [] }]
+}
+```
+
 ### `update_questions`
 
-Title: "Edit the questions of a pending session". Annotations: `idempotentHint: true`, `openWorldHint: false`
-(`destructiveHint` is not set).
+Title: "Add or modify questions of a pending session". Annotations: `idempotentHint: true`, `destructiveHint: false`,
+`openWorldHint: false`.
 
-Replaces the questions, and optionally the title, of a session that is still pending.
+Adds questions to, or modifies questions of, a session that is still pending. It never removes a question: use
+[`remove_questions`](#remove_questions).
 
-| Parameter      | Type                           | Required | Default                       | Bounds                                                |
-| -------------- | ------------------------------ | -------- | ----------------------------- | ----------------------------------------------------- |
-| `session_id`   | string (UUID)                  | yes      |                               | Must belong to the caller.                            |
-| `questions`    | array of [Question](#question) | yes      |                               | 1 to 30 items, unique `id`s. The **complete** new list, not a diff. |
-| `title`        | string                         | no       | current title kept            | At most 120 characters.                               |
-| `wait_seconds` | integer                        | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds).       |
+| Parameter           | Type                           | Required | Default                        | Bounds                                                                                                      |
+| ------------------- | ------------------------------ | -------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `session_id`        | string (UUID)                  | yes      |                                | Must belong to the caller.                                                                                  |
+| `questions`         | array of [Question](#question) | no       | none                           | 1 to 30 items, unique `id`s. Only the questions to add or change, not the complete list.                    |
+| `title`             | string                         | no       | current title kept             | At most 120 characters. At least one of `title` and `questions` is required.                                |
+| `after_id`          | string                         | no       | end of the list                | Id of an existing question after which the **new** questions are inserted, in the order given.              |
+| `expected_revision` | integer                        | no       | no check                       | Revision the edit is based on (from `get_session` or the previous result); refused if the session moved on. |
+| `wait_seconds`      | integer                        | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds).                                                             |
 
 Behaviour:
 
+- A question whose `id` already exists is replaced **in place** (send it complete, not a diff); a question with a new
+  `id` is added at the end, or after `after_id`. The other questions are left untouched. `after_id` never moves an
+  existing question.
 - The title, the questions and the hash are replaced and `revision` is incremented by one.
-- The user's draft is kept for questions whose `id` is unchanged; selected options that no longer exist are dropped
-  from it. Keep the ids of questions you only reword.
+- The user's draft is kept for the questions that remain; selected options that no longer exist are dropped from it.
+  Keep the id of a question you only reword.
 - An open form notices the change within about 5 seconds, shows the new version and suspends submission until the
   user accepts it. No event is pushed.
 - It then waits as described in [`wait_seconds`](#wait_seconds) and returns a [result](#results).
+
+### `remove_questions`
+
+Title: "Remove questions from a pending session". Annotations: `destructiveHint: true`, `idempotentHint: false`,
+`openWorldHint: false`.
+
+Removes questions from a session that is still pending. What the user already typed for them is lost.
+
+| Parameter           | Type             | Required | Default                        | Bounds                                                                        |
+| ------------------- | ---------------- | -------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| `session_id`        | string (UUID)    | yes      |                                | Must belong to the caller.                                                    |
+| `question_ids`      | array of strings | yes      |                                | 1 to 30 ids of existing questions. A session must keep at least one question. |
+| `expected_revision` | integer          | no       | no check                       | Same as for `update_questions`.                                               |
+| `wait_seconds`      | integer          | no       | `AQ_WAIT_SECONDS` (default 45) | 0 to 3600. See [`wait_seconds`](#wait_seconds).                               |
+
+It increments `revision` by one, drops the draft of the removed questions, recomputes the hash, then waits and returns
+a [result](#results) like `update_questions`. An unknown id, or an attempt to remove every question, fails.
 
 ## Results
 
@@ -217,7 +267,7 @@ The text of the content block is JSON with a `status` field.
 | `answers[].question_id` | string           | The question `id`.                                                                                            |
 | `answers[].header`      | string           | Omitted when the question has no `header`.                                                                    |
 | `answers[].selected[]`  | array of objects | `id` (option id) and `label` (current option label; falls back to the id if the option no longer exists). `note` is omitted when empty. |
-| `answers[].text`        | string           | Omitted when empty. For `text` questions: the answer. For `single`/`multi`: the free text of the "Autre" field. |
+| `answers[].text`        | string           | Omitted when empty. For `text` questions: the answer. For `single`/`multi`: the free text of the "Other" field. |
 
 Returning an `answered` result marks the session as delivered (`delivered_at`). From then on, an identical
 `ask_user` call (same title and questions) creates a new session instead of returning this one.
@@ -236,7 +286,7 @@ Returning an `answered` result marks the session as delivered (`delivered_at`). 
 
 ### `pending`
 
-Same shape as the example under [`ask_user`](#ask_user): `status`, `session_id`, `url` (`{AQ_PUBLIC_URL}/s/<session_id>`)
+Same shape as the example under [`ask_user`](#ask_user): `status`, `session_id`, `revision` (the current one, to chain edits), `url` (`{AQ_PUBLIC_URL}/s/<session_id>`)
 and a `message` that repeats the instruction to call `get_answers`. Returned when the user has not answered before the
 delay, immediately when `wait_seconds` is 0, and also when the server is shutting down.
 
@@ -250,8 +300,10 @@ messages from HTTP-style errors reach the agent; any other failure becomes a gen
 | Input does not match the schema (missing field, bound exceeded, malformed question, fewer than 2 options, duplicate option ids, invalid UUID) | all | Validation message produced by the MCP SDK; the call is refused before the tool runs.            |
 | Duplicate question ids                                     | `ask_user`, `update_questions`          | `Duplicate question ids`                                                                           |
 | Unknown `session_id` (or another user's)                   | all                                     | `Unknown session_id: <id>`                                                                         |
-| Session already answered or declined                       | `update_questions`                      | `Session already <answered\|declined>: it cannot be edited. Call get_answers with this session_id.` |
-| Session closed between the check and the update            | `update_questions`                      | `This session is already closed.`                                                                 |
+| Session already answered or declined                       | `update_questions`, `remove_questions`  | `Session already <answered\|declined>: it cannot be edited. Call get_answers with this session_id.` |
+| Session closed between the check and the update            | `update_questions`, `remove_questions`  | `This session is already closed.`                                                                 |
+| Stale `expected_revision`                                  | `update_questions`, `remove_questions`  | `The questions changed since revision <n> (now <m>): call get_session, then retry.`                |
+| Nothing to update, unknown `after_id` or question id, no question left, more than 30 questions | `update_questions`, `remove_questions` | A 400 message naming the problem (for example `Unknown question ids: <ids>`).        |
 | 100 pending sessions already                               | `ask_user`                              | `Too many pending sessions (100): ask the user to answer or decline some of them.`                 |
 | Body that is not valid JSON (or empty)                     | all                                     | HTTP `400` with a JSON-RPC error `-32700` (`Parse error: …`) and `id: null`. Not a tool result.    |
 | Missing or invalid credentials                             | all                                     | HTTP `401` on `/api/mcp` before any tool runs (server profile). Not a tool result.                     |

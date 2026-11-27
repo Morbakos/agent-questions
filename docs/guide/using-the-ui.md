@@ -29,10 +29,10 @@ page). Each entry says "answered" or "declined" and when.
 
 ## Answering a session
 
-The page has an outline on the left ("Outline") and the form on the right.
+The form uses the full width. A bar stuck to the top shows "Outline · N of M answered" with a progress bar.
 
-- The outline lists each question by its `header` (or `id`), marks answered ones with a check, and shows
-  "N of M answered". Click an entry to scroll to the question.
+- Open the bar to see the outline: each question by its `header` (or `id`), with a check on answered ones. Click an
+  entry to scroll to the question.
 - Each question shows its prompt, then a collapsible "Context" block when the agent provided context (open by default).
   Prompts and context are markdown, sanitised before display.
 - Choice questions show radio buttons (`single`) or checkboxes (`multi`). A "Recommended" badge marks the agent's
@@ -40,13 +40,15 @@ The page has an outline on the left ("Outline") and the form on the right.
 - Under each option you pick, "+ Add a note" opens an optional note field. The agent receives it with that
   option. Unpicking the option removes its note.
 - "Other" is a free-text field for an answer that fits no option.
+- Free-text answers, notes and "Other" are markdown. A "Preview (markdown)" switch under the field shows the rendered
+  text; closed sessions display them rendered.
 - "(optional)" marks optional questions.
 
 Buttons:
 
 - "Send to the agent" is enabled when every required question is answered. Next to it you may see
   "N required answer(s) missing".
-- "Decline" opens a field "Why not answer? (optional)" and
+- "Decline" opens a dialog with a field "Why not answer? (optional)" and
   "Confirm decline" / "Cancel". The agent receives the refusal and your reason.
 
 After sending, the page shows "Answers sent" or "Decline sent". You can close the tab.

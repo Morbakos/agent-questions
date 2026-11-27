@@ -34,7 +34,7 @@ export const QuestionSchema = z
 			.boolean()
 			.optional()
 			.describe(
-				"Adds a free-text 'Autre' field to single/multi questions. Defaults to true: pass false to remove it.",
+				"Adds a free-text 'Other' field to single/multi questions. Defaults to true: pass false to remove it.",
 			),
 		allow_notes: z
 			.boolean()
@@ -66,7 +66,7 @@ export type Question = z.infer<typeof QuestionSchema>;
 
 /**
  * The user's answer to one question. `selected` holds option ids (empty for `text`), `text` is the free text (the
- * `text` answer itself, or the "Autre" field). `notes` is keyed by selected option id.
+ * `text` answer itself, or the "Other" field). `notes` is keyed by selected option id.
  */
 export const AnswerSchema = z.object({
 	selected: z.array(z.string()).max(50).default([]),

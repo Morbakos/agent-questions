@@ -8,9 +8,11 @@ This page explains how the three MCP tools wait for the user, why the default is
 | ------------------ | -------------------------------------------------------------------- | ------------------------------- |
 | `ask_user`         | Create (or resume) a session of questions                            | `wait_seconds`, else 45 s       |
 | `get_answers`      | Fetch the state of a session by `session_id`                         | `wait_seconds`, else 45 s       |
-| `update_questions` | Replace the questions of a **pending** session, then like `ask_user` | `wait_seconds`, else 45 s       |
+| `update_questions` | Add or modify questions of a **pending** session, then like `ask_user` | `wait_seconds`, else 45 s     |
+| `remove_questions` | Remove questions of a **pending** session, then like `ask_user`      | `wait_seconds`, else 45 s       |
+| `get_session`      | Read the title, revision and questions of a session                  | never                           |
 
-All three end in the same `waitAndRespond` method of `QuestionTools`, and all return one of three statuses: `answered`, `declined` or `pending`.
+All the tools except `get_session` end in the same `waitAndRespond` method of `QuestionTools`, and all return one of three statuses: `answered`, `declined` or `pending`.
 
 ## `wait_seconds` and `AQ_WAIT_SECONDS`
 
@@ -48,7 +50,7 @@ The emitter is process memory, so the design requires the API and the MCP handle
 			"question_id": "db",
 			"header": "Database",
 			"selected": [{ "id": "pg", "label": "PostgreSQL", "note": "we already run it" }],
-			"text": "optional free text or the 'Autre' field"
+			"text": "optional free text or the 'Other' field"
 		}
 	]
 }
@@ -62,7 +64,7 @@ The agent is **not notified** of a late answer. Either it calls `get_answers`, o
 
 ## Tool descriptions are prompts
 
-The descriptions of `ask_user`, `get_answers` and `update_questions`, the description of `wait_seconds`, the field descriptions of the shared schemas and the `pending` message are all read by models. Editing them changes agent behaviour, so treat a wording change as a behaviour change and test it.
+The descriptions of `ask_user`, `get_answers`, `get_session`, `update_questions` and `remove_questions`, the description of `wait_seconds`, the field descriptions of the shared schemas and the `pending` message are all read by models. Editing them changes agent behaviour, so treat a wording change as a behaviour change and test it.
 
 Properties the current text deliberately has:
 

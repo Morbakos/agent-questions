@@ -30,7 +30,7 @@ describe("MCP tool descriptions (e2e)", () => {
 
 	it("reflect the default wait timeout from the configuration", () => {
 		const withWait = schemas.filter((schema) => schema.includes("wait_seconds"));
-		expect(withWait.length).toBe(3);
+		expect(withWait.length).toBe(4);
 		for (const schema of withWait) {
 			expect(schema).toContain("default 123");
 		}

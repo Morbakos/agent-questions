@@ -176,7 +176,9 @@ describe("UI API", () => {
 				questions: [textQuestion({ id: "autre" })],
 			})
 		).session;
-		await store.updateQuestions(LOCAL_USER_ID, open.id, undefined, [textQuestion()]);
+		await store.updateQuestions(LOCAL_USER_ID, open.id, {
+			questions: [textQuestion({ id: "autre", prompt: "Modifiée" })],
+		});
 		expect((await inject({ method: "GET", url: `/api/sessions/${open.id}` })).json().revision).toBe(1);
 	});
 });

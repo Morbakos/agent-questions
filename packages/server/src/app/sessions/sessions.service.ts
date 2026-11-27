@@ -1,6 +1,12 @@
 import { EventEmitter } from "node:events";
 import { type BeforeApplicationShutdown, Inject, Injectable } from "@nestjs/common";
-import { type Answers, type Question, allowsNotes, validateAnswers } from "@agent-questions/shared";
+import {
+	type Answers,
+	MAX_QUESTIONS_PER_SESSION,
+	type Question,
+	allowsNotes,
+	validateAnswers,
+} from "@agent-questions/shared";
 import { HttpError } from "@app/http/http-error.js";
 import { type Session, hashQuestions } from "@app/sessions/domain/session.js";
 import { type SessionCursor, formatCursor } from "@app/sessions/domain/session-cursor.js";
@@ -95,20 +101,90 @@ export class SessionsService implements BeforeApplicationShutdown {
 	}
 
 	/**
-	 * Replaces the questions of a pending session (agent edit). The user's draft is kept for the questions that
-	 * remain, without the options that no longer exist.
+	 * Adds or modifies questions of a pending session (agent edit), never removes one (see `removeQuestions`).
+	 * A question whose id exists is replaced in place; a new one is inserted after `afterId`, or at the end.
+	 * The user's draft is kept for the questions that remain, without the options that no longer exist.
 	 *
 	 * Recomputes the hash and bumps `revision` (the UI polls it to notice the change). `title` defaults to the current one.
-	 * @throws HttpError 404 if unknown, 409 if the session is already closed.
+	 * @throws HttpError 404 if unknown, 409 if the session is already closed or `expectedRevision` is stale,
+	 * 400 for an unknown `afterId`, nothing to change, or more than `MAX_QUESTIONS_PER_SESSION` questions.
 	 */
 	async updateQuestions(
 		owner: string,
 		id: string,
-		title: string | undefined,
-		questions: Question[],
+		{
+			title,
+			questions = [],
+			afterId,
+			expectedRevision,
+		}: { title?: string; questions?: Question[]; afterId?: string; expectedRevision?: number },
+	): Promise<Session> {
+		if (title === undefined && questions.length === 0) {
+			throw new HttpError(400, "Nothing to update: give a title and/or questions.");
+		}
+		const current = await this.mustBePending(owner, id);
+		this.assertRevision(current, expectedRevision);
+		const merged = current.questions.map(
+			(existing) => questions.find((candidate) => candidate.id === existing.id) ?? existing,
+		);
+		const known = new Set(current.questions.map((question) => question.id));
+		const added = questions.filter((question) => !known.has(question.id));
+		let index = merged.length;
+		if (afterId !== undefined) {
+			const position = merged.findIndex((question) => question.id === afterId);
+			if (position < 0) {
+				throw new HttpError(400, `Unknown question id for after_id: ${afterId}`);
+			}
+			index = position + 1;
+		}
+		merged.splice(index, 0, ...added);
+		return this.replace(owner, current, title ?? current.title, merged);
+	}
+
+	/**
+	 * Removes questions from a pending session, with their draft. Destructive: the user's work on them is lost.
+	 * @throws HttpError 404 if unknown, 409 if closed or `expectedRevision` is stale, 400 for an unknown question id
+	 * or when it would leave the session without any question.
+	 */
+	async removeQuestions(
+		owner: string,
+		id: string,
+		{ ids, expectedRevision }: { ids: string[]; expectedRevision?: number },
 	): Promise<Session> {
 		const current = await this.mustBePending(owner, id);
-		const newTitle = title ?? current.title;
+		this.assertRevision(current, expectedRevision);
+		const known = new Set(current.questions.map((question) => question.id));
+		const unknown = ids.filter((questionId) => !known.has(questionId));
+		if (unknown.length > 0) {
+			throw new HttpError(400, `Unknown question ids: ${unknown.join(", ")}`);
+		}
+		const removed = new Set(ids);
+		return this.replace(
+			owner,
+			current,
+			current.title,
+			current.questions.filter((question) => !removed.has(question.id)),
+		);
+	}
+
+	/** @throws HttpError 409 when the agent edits from a version of the questions that is no longer the current one. */
+	private assertRevision({ revision }: Session, expected: number | undefined): void {
+		if (expected !== undefined && expected !== revision) {
+			throw new HttpError(
+				409,
+				`The questions changed since revision ${expected} (now ${revision}): call get_session, then retry.`,
+			);
+		}
+	}
+
+	/** Writes the new list (hash, revision, draft pruned to what remains) and returns the stored session. */
+	private async replace(owner: string, current: Session, title: string, questions: Question[]): Promise<Session> {
+		if (questions.length === 0) {
+			throw new HttpError(400, "A session needs at least one question.");
+		}
+		if (questions.length > MAX_QUESTIONS_PER_SESSION) {
+			throw new HttpError(400, `A session holds at most ${MAX_QUESTIONS_PER_SESSION} questions.`);
+		}
 		const draft: Answers = {};
 		for (const question of questions) {
 			const previous = current.draft[question.id];
@@ -125,13 +201,13 @@ export class SessionsService implements BeforeApplicationShutdown {
 				: [];
 			draft[question.id] = { ...rest, selected, ...(kept.length > 0 && { notes: Object.fromEntries(kept) }) };
 		}
-		await this.repository.replaceQuestions(owner, id, {
-			title: newTitle,
-			hash: hashQuestions(newTitle, questions),
+		await this.repository.replaceQuestions(owner, current.id, {
+			title,
+			hash: hashQuestions(title, questions),
 			questions,
 			draft,
 		});
-		return this.mustGet(owner, id);
+		return this.mustGet(owner, current.id);
 	}
 
 	/**

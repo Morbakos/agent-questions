@@ -7,7 +7,7 @@ export const emptyAnswer = (): Answer => ({ selected: [], text: "" });
 /** Questions are required by default (`required` absent), unless `required: false`. */
 export const isRequired = (q: Question): boolean => q.required !== false;
 
-/** The "Autre" field is offered by default (`allow_other` absent), unless `allow_other: false`. */
+/** The "Other" field is offered by default (`allow_other` absent), unless `allow_other: false`. */
 export const allowsOther = (q: Question): boolean => q.allow_other !== false;
 
 /** A note per selected option is offered by default (`allow_notes` absent), unless `allow_notes: false`. */
@@ -15,7 +15,7 @@ export const allowsNotes = (q: Question): boolean => q.allow_notes !== false;
 
 /**
  * Whether an answer counts as filled in: non-blank text for `text` questions; otherwise at least one selected option,
- * or non-blank text when the "Autre" field is allowed.
+ * or non-blank text when the "Other" field is allowed.
  */
 export function isAnswered(q: Question, a?: Answer): boolean {
 	if (!a) {

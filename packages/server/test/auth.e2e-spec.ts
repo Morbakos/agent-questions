@@ -780,7 +780,9 @@ describe("MCP-side isolation", () => {
 		const questions = [textQuestion()];
 		for (const body of [
 			await tool("get_answers", { session_id: secret.id, wait_seconds: 0 }),
+			await tool("get_session", { session_id: secret.id }),
 			await tool("update_questions", { session_id: secret.id, questions, wait_seconds: 0 }),
+			await tool("remove_questions", { session_id: secret.id, question_ids: ["libre"], wait_seconds: 0 }),
 			await tool("ask_user", { session_id: secret.id, questions, wait_seconds: 0 }),
 		]) {
 			expect(body).toContain("Unknown session_id");
