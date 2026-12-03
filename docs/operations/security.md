@@ -27,7 +27,8 @@ Several users, possibly hostile to each other, over a network, with the server b
 - **Agent tokens are narrow**: an API token authenticates `/api/mcp` only. It cannot call the UI API, manage accounts or
   create tokens.
 - **Untrusted agent content**: question text is markdown written by an agent. The UI renders it with `marked` followed
-  by Angular's sanitiser and never bypasses it.
+  by Angular's sanitiser and never bypasses it. Links in that content never open on their own: a click on a link to
+  another site shows its address and waits for the user's confirmation.
 
 Not covered: a malicious administrator with access to the host or the database, a compromised host, and denial of
 service by authenticated users.

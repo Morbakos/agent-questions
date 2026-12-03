@@ -6,6 +6,7 @@ import { RouterLink, RouterOutlet } from "@angular/router";
 import { AuthService } from "./core/auth";
 import { LiveService } from "./core/live";
 import { ThemeService } from "./core/theme";
+import { LinkGuard } from "./shared/link-guard/link-guard";
 
 @Component({
 	selector: "app-root",
@@ -20,6 +21,7 @@ export class App {
 	protected readonly theme = inject(ThemeService);
 
 	constructor() {
+		inject(LinkGuard).start();
 		void this.auth.load();
 		// The event stream requires an identified user: it follows the identity (opened on sign-in, closed on sign-out).
 		effect(() => {
