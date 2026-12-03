@@ -14,7 +14,7 @@
 
 	@if (question().context_markdown) {
 		<mat-expansion-panel
-			class="q-context"
+			class="q-context mat-elevation-z0"
 			[expanded]="true">
 			<mat-expansion-panel-header>
 				<mat-panel-title>Context</mat-panel-title>
@@ -56,7 +56,9 @@
 						}
 					</span>
 					@if (o.description) {
-						<span class="opt-desc">{{ o.description }}</span>
+						<div
+							class="md opt-desc"
+							[innerHTML]="o.description | markdown"></div>
 					}
 				</span>
 			</ng-template>

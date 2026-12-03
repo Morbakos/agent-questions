@@ -29,44 +29,70 @@
 	}
 	@case ("ready") {
 		@if (session.session(); as sessionView) {
-			<div class="layout">
-				<app-outline />
-
-				<main class="questions">
-					<h1>{{ sessionView.title }}</h1>
-					@if (session.pendingUpdate()) {
-						<div
-							class="notice update"
-							role="status">
-							<span
-								>The agent changed the questions. Sending is paused until you display the new
-								version.</span
-							>
+			<mat-sidenav-container class="shell">
+				<mat-sidenav
+					mode="side"
+					class="outline-drawer"
+					[opened]="outlineOpen()"
+					(closedStart)="outlineOpen.set(false)">
+					<app-outline />
+				</mat-sidenav>
+				<mat-sidenav-content>
+					<div class="layout">
+						<header class="head">
 							<button
-								mat-flat-button
+								mat-icon-button
 								type="button"
-								(click)="session.applyUpdate()">
-								Show the new questions
+								class="outline-toggle"
+								[attr.aria-label]="
+									'Question outline (' +
+									session.doneCount() +
+									' of ' +
+									sessionView.questions.length +
+									' answered)'
+								"
+								[attr.aria-expanded]="outlineOpen()"
+								(click)="outlineOpen.set(!outlineOpen())">
+								<span aria-hidden="true">☰</span>
 							</button>
-						</div>
-					}
-					@if (session.updated()) {
-						<p
-							class="notice"
-							role="status">
-							The agent changed the questions. Your answers were kept where possible.
-						</p>
-					}
-					@for (q of sessionView.questions; track q.id) {
-						<app-question
-							[question]="q"
-							[answer]="session.answerFor(q)"
-							(changed)="session.onAnswer(q.id, $event)" />
-					}
+							<h1>{{ sessionView.title }}</h1>
+						</header>
+						<main class="questions">
+							@if (session.pendingUpdate()) {
+								<div
+									class="notice update"
+									role="status">
+									<span
+										>The agent changed the questions. Sending is paused until you display the new
+										version.</span
+									>
+									<button
+										mat-flat-button
+										type="button"
+										(click)="session.applyUpdate()">
+										Show the new questions
+									</button>
+								</div>
+							}
+							@if (session.updated()) {
+								<p
+									class="notice"
+									role="status">
+									The agent changed the questions. Your answers were kept where possible.
+								</p>
+							}
+							@for (q of sessionView.questions; track q.id) {
+								<app-question
+									[question]="q"
+									[answer]="session.answerFor(q)"
+									(changed)="session.onAnswer(q.id, $event)" />
+							}
 
-					<app-actions />
-				</main>
-			</div>
+							<app-actions />
+						</main>
+					</div>
+				</mat-sidenav-content>
+			</mat-sidenav-container>
 		}
 	}
 }

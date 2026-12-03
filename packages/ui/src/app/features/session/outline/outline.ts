@@ -1,16 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
+import { MatListModule } from "@angular/material/list";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { SessionState } from "../session-state";
 
 /**
- * Question outline, as a bar stuck to the top of the page (so the questions can use the whole width) with a Material
- * menu: one item per question, ticked once answered, scrolling to it.
+ * Question outline, shown in the side drawer of the session page: progress, then one entry per question (ticked once
+ * answered) that scrolls to it.
  */
 @Component({
 	selector: "app-outline",
-	imports: [MatButtonModule, MatMenuModule, MatProgressBarModule],
+	imports: [MatListModule, MatProgressBarModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: "./outline.html",
 	styleUrl: "./outline.scss",

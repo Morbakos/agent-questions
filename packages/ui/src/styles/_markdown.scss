@@ -9,6 +9,45 @@
 		margin-bottom: 0;
 	}
 
+	p {
+		margin: 0 0 0.75em;
+	}
+
+	ul,
+	ol {
+		margin: 0 0 0.75em;
+		padding-left: 1.5em;
+	}
+
+	li {
+		margin: 0.35em 0;
+
+		> p {
+			margin: 0;
+		}
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		margin: 1.1em 0 0.4em;
+		line-height: 1.3;
+	}
+
+	blockquote {
+		margin: 0 0 0.75em;
+		padding: 0.1em 1em;
+		border-left: 3px solid var(--rule);
+		color: var(--muted);
+	}
+
+	hr {
+		border: 0;
+		border-top: 1px solid var(--rule);
+		margin: 1.25em 0;
+	}
+
 	strong,
 	th {
 		// Explicit: `bolder` inside a bold parent would reach 900 with a variable font.

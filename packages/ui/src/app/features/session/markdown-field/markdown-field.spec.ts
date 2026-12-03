@@ -1,74 +1,97 @@
 import { TestBed } from "@angular/core/testing";
-import { MarkdownFieldComponent } from "./markdown-field";
+import { MarkdownFieldComponent, splitBlocks } from "./markdown-field";
+
+describe("splitBlocks", () => {
+	it("splits at blank lines", () => {
+		expect(splitBlocks("# T\n\npara\nline\n\n\nlast")).toEqual(["# T", "para\nline", "last"]);
+	});
+
+	it("keeps a fenced code block whole, blank lines included", () => {
+		expect(splitBlocks("a\n\n```\nx\n\ny\n```\n\nb")).toEqual(["a", "```\nx\n\ny\n```", "b"]);
+	});
+
+	it("returns no block for an empty text", () => {
+		expect(splitBlocks("")).toEqual([]);
+	});
+});
 
 describe("MarkdownFieldComponent", () => {
-	function render(value: string) {
+	function render(inputs: Record<string, unknown> = {}) {
 		const fixture = TestBed.createComponent(MarkdownFieldComponent);
-		fixture.componentRef.setInput("value", value);
+		fixture.componentRef.setInput("value", "");
+		for (const [name, value] of Object.entries(inputs)) {
+			fixture.componentRef.setInput(name, value);
+		}
 		const emitted: string[] = [];
 		fixture.componentInstance.changed.subscribe((v) => emitted.push(v));
 		fixture.detectChanges();
-		const el = fixture.nativeElement as HTMLElement;
-		const toggle = () => el.querySelector<HTMLButtonElement>("mat-slide-toggle button");
-		const flip = async () => {
-			toggle()!.click();
-			fixture.detectChanges();
-			await fixture.whenStable();
-		};
-		return { fixture, el, emitted, toggle, flip };
+		return { fixture, el: fixture.nativeElement as HTMLElement, emitted };
 	}
 
-	it("emits the text on every edit", () => {
-		const { el, emitted } = render("");
+	const blocks = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>(".block"));
+	const press = (node: HTMLElement) => node.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+	it("is a plain textarea while empty, with its placeholder", () => {
+		const { el } = render({ placeholder: "Write…" });
+		expect(el.querySelector("textarea")?.placeholder).toBe("Write…");
+		expect(blocks(el)).toHaveLength(0);
+	});
+
+	it("emits the raw markdown on every edit", () => {
+		const { el, emitted } = render();
 		const area = el.querySelector("textarea")!;
 		area.value = "**bold**";
 		area.dispatchEvent(new Event("input"));
 		expect(emitted).toEqual(["**bold**"]);
 	});
 
-	it("is a Material outlined field, with an optional label", () => {
-		const fixture = TestBed.createComponent(MarkdownFieldComponent);
-		fixture.componentRef.setInput("value", "");
-		fixture.componentRef.setInput("label", "Other");
+	it("shows each paragraph rendered as markdown, in the same field", () => {
+		const { el } = render({ value: "# Title\n\nsome **bold** text" });
+		expect(blocks(el)).toHaveLength(2);
+		expect(el.querySelector(".block h1")?.textContent).toBe("Title");
+		expect(el.querySelector(".block strong")?.textContent).toBe("bold");
+		expect(el.querySelector("textarea")).toBeNull();
+	});
+
+	it("shows the raw text of the clicked paragraph and keeps the others rendered", () => {
+		const { fixture, el } = render({ value: "# Title\n\nsome **bold** text" });
+		press(blocks(el)[1]!);
 		fixture.detectChanges();
-		const el = fixture.nativeElement as HTMLElement;
-		expect(el.querySelector("mat-form-field textarea[matInput]")).not.toBeNull();
-		expect(el.querySelector("mat-label")?.textContent).toBe("Other");
+		expect(el.querySelector("textarea")?.value).toBe("some **bold** text");
+		expect(blocks(el)).toHaveLength(1);
+		expect(el.querySelector(".block h1")).not.toBeNull();
 	});
 
-	it("offers no preview while the field is empty", () => {
-		const { toggle } = render("  ");
-		expect(toggle()).toBeNull();
-	});
-
-	it("shows the rendered markdown on demand, then hides it", async () => {
-		const { el, flip } = render("some **bold** text\n\n- one\n- two");
-		expect(el.querySelector(".preview")).toBeNull();
-
-		await flip();
-		expect(el.querySelector(".preview strong")?.textContent).toBe("bold");
-		expect(el.querySelectorAll(".preview li")).toHaveLength(2);
-
-		await flip();
-		expect(el.querySelector(".preview")).toBeNull();
-	});
-
-	it("keeps the preview in sync with the value", async () => {
-		const { fixture, el, flip } = render("a");
-		await flip();
-		fixture.componentRef.setInput("value", "`code`");
+	it("emits the whole raw text when a paragraph is edited", () => {
+		const { fixture, el, emitted } = render({ value: "one\n\ntwo" });
+		press(blocks(el)[0]!);
 		fixture.detectChanges();
-		expect(el.querySelector(".preview code")?.textContent).toBe("code");
+		const area = el.querySelector("textarea")!;
+		area.value = "# one";
+		area.dispatchEvent(new Event("input"));
+		expect(emitted).toEqual(["# one\n\ntwo"]);
+	});
+
+	it("renders everything again when the field loses focus", () => {
+		const { fixture, el } = render({ value: "one\n\ntwo" });
+		press(blocks(el)[0]!);
+		fixture.detectChanges();
+		el.querySelector("textarea")!.dispatchEvent(new FocusEvent("blur"));
+		fixture.detectChanges();
+		expect(el.querySelector("textarea")).toBeNull();
+		expect(blocks(el)).toHaveLength(2);
+	});
+
+	it("shows the label and the markdown hint", () => {
+		const { el } = render({ label: "Other" });
+		expect(el.querySelector(".field-label")?.textContent).toBe("Other");
+		expect(el.querySelector(".hint")?.textContent).toBe("Markdown supported");
 	});
 
 	it("passes the accessibility attributes to the textarea", () => {
-		const fixture = TestBed.createComponent(MarkdownFieldComponent);
-		fixture.componentRef.setInput("value", "");
-		fixture.componentRef.setInput("ariaLabel", "Note on A");
-		fixture.componentRef.setInput("ariaRequired", true);
-		fixture.detectChanges();
-		const area = (fixture.nativeElement as HTMLElement).querySelector("textarea")!;
+		const { el } = render({ ariaLabel: "Note on A", ariaRequired: true });
+		const area = el.querySelector("textarea")!;
 		expect(area.getAttribute("aria-label")).toBe("Note on A");
-		expect(area.getAttribute("aria-required")).toBe("true");
+		expect(area.required).toBe(true);
 	});
 });

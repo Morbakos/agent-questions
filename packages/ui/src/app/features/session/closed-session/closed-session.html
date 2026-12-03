@@ -1,10 +1,12 @@
-<main class="page narrow">
-	<a
-		mat-button
-		routerLink="/"
-		>← Back to the list</a
-	>
-	<h1>{{ session().title }}</h1>
+<div class="layout">
+	<header class="head">
+		<a
+			mat-button
+			routerLink="/"
+			>← Back to the list</a
+		>
+		<h1>{{ session().title }}</h1>
+	</header>
 	@if (session().status === "declined") {
 		<p
 			class="notice"
@@ -16,35 +18,9 @@
 		</p>
 	}
 	@for (q of session().questions; track q.id) {
-		<section class="past">
-			@if (q.header) {
-				<h2 class="past-head">{{ q.header }}</h2>
-			}
-			<div
-				class="md"
-				[innerHTML]="q.prompt | markdown"></div>
-			@if (session().status === "answered") {
-				@let chosen = chosenOptions(q, session().answers?.[q.id]);
-				@let text = session().answers?.[q.id]?.text;
-				<div class="past-answer">
-					@for (option of chosen; track option.id) {
-						<p class="past-choice">{{ option.label }}</p>
-						@if (option.note) {
-							<div
-								class="md past-text"
-								[innerHTML]="option.note | markdown"></div>
-						}
-					}
-					@if (text) {
-						<div
-							class="md past-text"
-							[innerHTML]="text | markdown"></div>
-					}
-					@if (chosen.length === 0 && !text) {
-						<p class="muted">No answer.</p>
-					}
-				</div>
-			}
-		</section>
+		<app-answered-question
+			[question]="q"
+			[answer]="session().answers?.[q.id]"
+			[showAnswer]="session().status === 'answered'" />
 	}
-</main>
+</div>

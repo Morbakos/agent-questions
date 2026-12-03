@@ -77,7 +77,7 @@ export class QuestionComponent {
 		this.changed.emit({ ...this.answer(), text });
 	}
 
-	/** On a single-choice question, typing "Autre" deselects the options (the two are mutually exclusive). */
+	/** On a single-choice question, typing in the "Other" field deselects the options (the two are mutually exclusive). */
 	setOther(text: string) {
 		const a = this.answer();
 		this.changed.emit(this.question().type === "single" && text.trim() ? { selected: [], text } : { ...a, text });

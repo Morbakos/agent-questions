@@ -50,17 +50,19 @@ describe("SessionComponent", () => {
 		expect((fixture.nativeElement as HTMLElement).querySelector("h1")?.textContent).toBe("My session");
 	});
 
-	it("shows the outline, the questions and the progress counter", async () => {
+	it("shows the questions with the outline drawer closed, then opens it from the toggle", async () => {
 		api.get.mockResolvedValue(sessionView());
 		const { el, settle } = await render();
-		expect(overlay().querySelector(".outline-link")).toBeNull();
-		el.querySelector<HTMLButtonElement>(".outline-toggle")!.click();
-		await settle();
-		expect(Array.from(overlay().querySelectorAll(".outline-link")).map((b) => b.textContent?.trim())).toEqual([
-			"Choice",
-			"Free",
-		]);
 		expect(el.querySelectorAll("app-question")).toHaveLength(2);
+		const toggle = el.querySelector<HTMLButtonElement>(".outline-toggle")!;
+		expect(toggle.getAttribute("aria-expanded")).toBe("false");
+		expect(toggle.getAttribute("aria-label")).toContain("0 of 2 answered");
+		toggle.click();
+		await settle();
+		expect(toggle.getAttribute("aria-expanded")).toBe("true");
+		expect(
+			Array.from(el.querySelectorAll(".outline-link")).map((b) => b.textContent?.replace(/\s+/g, " ").trim()),
+		).toEqual(["1 Choice", "2 Free"]);
 		expect(el.querySelector(".outline")?.textContent).toContain("0 of 2 answered");
 		expect(el.querySelector(".badge")?.textContent).toBe("Recommended");
 	});
@@ -81,9 +83,9 @@ describe("SessionComponent", () => {
 		);
 		const { el } = await render();
 		expect(el.querySelector("h1")?.textContent).toBe("My session");
-		expect(el.querySelectorAll(".past")).toHaveLength(2);
-		const answers = Array.from(el.querySelectorAll(".past-answer")).map((a) => a.textContent?.trim());
-		expect(answers).toEqual(["Option B", "because"]);
+		expect(el.querySelectorAll(".q")).toHaveLength(2);
+		const answers = Array.from(el.querySelectorAll(".answer")).map((a) => a.textContent?.trim());
+		expect(answers).toEqual(["✓ Option B", "because"]);
 		expect(el.querySelector("textarea, input, button")).toBeNull();
 		expect(el.querySelector("a")?.getAttribute("href")).toBe("/");
 	});
@@ -91,15 +93,15 @@ describe("SessionComponent", () => {
 	it("flags the unanswered questions", async () => {
 		api.get.mockResolvedValue(sessionView({ status: "answered", answers: {} }));
 		const { el } = await render();
-		expect(el.querySelectorAll(".past-answer")[0]?.textContent).toContain("No answer.");
+		expect(el.querySelectorAll(".answer")[0]?.textContent).toContain("No answer.");
 	});
 
 	it("shows the reason for the decline of a declined session, without answers", async () => {
 		api.get.mockResolvedValue(sessionView({ status: "declined", declineReason: "off topic" }));
 		const { el } = await render();
 		expect(el.querySelector(".notice")?.textContent).toContain("off topic");
-		expect(el.querySelector(".past-answer")).toBeNull();
-		expect(el.querySelectorAll(".past")).toHaveLength(2);
+		expect(el.querySelector(".answer")).toBeNull();
+		expect(el.querySelectorAll(".q")).toHaveLength(2);
 	});
 
 	it("keeps the submit button disabled while required answers are missing", async () => {
@@ -207,7 +209,7 @@ describe("SessionComponent", () => {
 		button(el, "Show the new questions")!.click();
 		await settle();
 		expect(el.querySelector("h1")?.textContent).toBe("Changed title");
-		expect(el.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe("ok");
+		expect(el.querySelector(".block")?.textContent?.trim()).toBe("ok");
 		expect(el.querySelector(".notice")?.textContent).toContain("were kept");
 		expect(button(el, "Send")?.disabled).toBe(false);
 		expect(button(el, "Show the new questions")).toBeUndefined();
@@ -222,7 +224,7 @@ describe("SessionComponent", () => {
 
 		el.querySelector<HTMLButtonElement>(".outline-toggle")!.click();
 		await settle();
-		(overlay().querySelectorAll(".outline-link")[1] as HTMLButtonElement).click();
+		(el.querySelectorAll(".outline-link")[1] as HTMLButtonElement).click();
 		await settle();
 		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
 		vi.unstubAllGlobals();

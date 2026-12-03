@@ -29,10 +29,11 @@ page). Each entry says "answered" or "declined" and when.
 
 ## Answering a session
 
-The form uses the full width. A bar stuck to the top shows "Outline · N of M answered" with a progress bar.
+The questions use the full width of the page. A small button at the top left opens the outline in a side drawer; the
+questions shrink to make room for it, and take the whole width again when you close it.
 
-- Open the bar to see the outline: each question by its `header` (or `id`), with a check on answered ones. Click an
-  entry to scroll to the question.
+- The drawer shows "N of M answered" with a progress bar, then each question by its `header` (or `id`), with a check on
+  answered ones. Click an entry to scroll to the question.
 - Each question shows its prompt, then a collapsible "Context" block when the agent provided context (open by default).
   Prompts and context are markdown, sanitised before display.
 - Choice questions show radio buttons (`single`) or checkboxes (`multi`). A "Recommended" badge marks the agent's
@@ -40,9 +41,12 @@ The form uses the full width. A bar stuck to the top shows "Outline · N of M an
 - Under each option you pick, "+ Add a note" opens an optional note field. The agent receives it with that
   option. Unpicking the option removes its note.
 - "Other" is a free-text field for an answer that fits no option.
-- Free-text answers, notes and "Other" are markdown. A "Preview (markdown)" switch under the field shows the rendered
-  text; closed sessions display them rendered.
+- Free-text answers, notes and "Other" are markdown: type it directly in the field ("Markdown supported" is shown under
+  it). Paragraphs (separated by a blank line) you are not editing are shown rendered in place; click one to edit its
+  raw text. The agent receives the raw markdown as typed, and closed sessions display it rendered.
 - "(optional)" marks optional questions.
+- Links in markdown never open on their own: clicking a link to another site (or middle-clicking it) shows a dialog
+  with the full address, and the link opens in a new tab only if you choose "Open link".
 
 Buttons:
 
@@ -76,8 +80,9 @@ says your answers were kept "where possible".
 
 ### Read-only closed sessions
 
-Opening an answered or declined session (from "History" or by its URL) shows it read-only: the prompts, and for each
-question the options you picked, their notes and your free text ("No answer." when empty). A declined session shows
+Opening an answered or declined session (from "History" or by its URL) shows it read-only, with the same cards as the
+form: the prompts and context, and for each question the options you picked, their notes and your free text, rendered
+as markdown ("No answer." when empty). A declined session shows
 "You declined to answer" with your reason. A session that does not exist or is not yours shows "Session
 not found".
 

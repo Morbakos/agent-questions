@@ -57,8 +57,8 @@ describe("AdminSessionDetailComponent", () => {
 		expect(el.textContent).toContain("Read-only");
 		expect(el.textContent).toContain("bob");
 		expect(el.querySelector(".md strong")?.textContent).toBe("database");
-		expect(el.querySelector("li")?.textContent?.trim()).toBe("SQLite");
-		expect(el.querySelector("blockquote")?.textContent?.trim()).toBe("to get started");
+		expect(el.querySelector(".chosen-label")?.textContent).toContain("SQLite");
+		expect(el.querySelector(".a-text")?.textContent?.trim()).toBe("to get started");
 		expect(el.querySelector("button, input, textarea, select")).toBeNull();
 	});
 
@@ -71,7 +71,7 @@ describe("AdminSessionDetailComponent", () => {
 		});
 		const el = await render();
 		expect(el.textContent).toContain("awaiting an answer");
-		expect(el.querySelector("li")?.textContent?.trim()).toBe("unknown");
+		expect(el.querySelector(".chosen-label")?.textContent).toContain("unknown");
 	});
 
 	it("shows the decline and its reason, without an answer", async () => {

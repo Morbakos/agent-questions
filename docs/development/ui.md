@@ -15,11 +15,12 @@ src/
     app.ts, app.routes.ts
     core/            api.ts, accounts-api.ts, auth.ts, live.ts, app.config.ts, errors.ts,
                      validators.ts, params-reuse-strategy.ts
-    shared/          markdown.pipe.ts
+    shared/          markdown.pipe.ts, answered-question/ (read-only question + answer card, used by closed
+                     sessions and the admin view), link-guard/ (confirmation before leaving for an external link)
     features/
       home/          pending list and paginated history
       session/       session.ts (page), session-state.ts, and one folder per sub-component:
-                     question/, markdown-field/, outline/ (collapsible bar), actions/, decline/, closed-session/
+                     question/, markdown-field/, outline/ (side drawer), actions/, decline/, closed-session/
       auth/          login/, invite/
       account/       password and personal API tokens (server profile)
       admin/         users/, sessions/, session-detail/ (admin only)
@@ -91,7 +92,8 @@ The home page (`features/home/home.ts`) refreshes the pending list every 5 s (`R
 Question `prompt` and `context_markdown` come from an agent and are untrusted. `MarkdownPipe` runs `marked` with a custom renderer, then the result is bound with `[innerHTML]`, so **Angular's sanitizer runs on it** (scripts, inline handlers). In addition the renderer:
 
 - replaces images with their alt text and strips raw `<img>` tags, so opening a form never makes a request to a third party (IP address leak);
-- opens links in a new tab with `rel="noopener noreferrer"`, so a link does not drop the form being filled in.
+- opens links in a new tab with `rel="noopener noreferrer"`, so a link does not drop the form being filled in;
+- asks for confirmation first: `shared/link-guard/` (started by `App`) intercepts every click on a link to another origin, in the current tab or a new one, and shows a dialog with the address. The link opens (`noopener,noreferrer`) only once confirmed.
 
 Never bypass the sanitizer with `bypassSecurityTrust...`. A Playwright test (`e2e/local.spec.ts`) checks that scripts and remote images do not survive.
 

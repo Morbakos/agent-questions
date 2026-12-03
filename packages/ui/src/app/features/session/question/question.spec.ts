@@ -88,7 +88,22 @@ describe("QuestionComponent", () => {
 		it("renders radio buttons and shows the options' descriptions", async () => {
 			await render(singleQuestion());
 			expect(inputs().map((i) => i.type)).toEqual(["radio", "radio"]);
-			expect(el().querySelector(".opt-desc")?.textContent).toBe("The first");
+			expect(el().querySelector(".opt-desc")?.textContent?.trim()).toBe("The first");
+		});
+
+		it("renders the markdown of an option description", async () => {
+			await render(
+				singleQuestion({
+					options: [
+						{ id: "a", label: "A", description: "Table `Foo` with **fixed** values" },
+						{ id: "b", label: "B" },
+					],
+				}),
+			);
+			const description = el().querySelector(".opt-desc")!;
+			expect(description.querySelector("code")?.textContent).toBe("Foo");
+			expect(description.querySelector("strong")?.textContent).toBe("fixed");
+			expect(description.textContent).not.toContain("`");
 		});
 
 		it('emits the chosen option and clears the "Other" text', async () => {
@@ -145,7 +160,7 @@ describe("QuestionComponent", () => {
 
 		it("shows the field right away when a note exists", async () => {
 			await render(multiQuestion(), { selected: ["x"], text: "", notes: { x: "already there" } });
-			expect(noteArea()?.value).toBe("already there");
+			expect(el().querySelector(".opt-note .block")?.textContent?.trim()).toBe("already there");
 		});
 
 		it("removes the note of an unchecked option", async () => {
@@ -184,6 +199,10 @@ describe("QuestionComponent", () => {
 
 		it("on single choice, an empty text keeps the selection", async () => {
 			await render(singleQuestion({ allow_other: true }), { selected: ["a"], text: "x" });
+			el()
+				.querySelector<HTMLElement>(".other .block")!
+				.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+			await fixture.whenStable();
 			await typeOther("  ");
 			expect(emitted).toEqual([{ selected: ["a"], text: "  " }]);
 		});
@@ -197,10 +216,8 @@ describe("QuestionComponent", () => {
 
 	describe("free-text question", () => {
 		it("renders a textarea with its placeholder, without options", async () => {
-			await render(textQuestion({ placeholder: "Write…" }), { selected: [], text: "already" });
-			const area = el().querySelector<HTMLTextAreaElement>("textarea")!;
-			expect(area.placeholder).toBe("Write…");
-			expect(area.value).toBe("already");
+			await render(textQuestion({ placeholder: "Write…" }));
+			expect(el().querySelector<HTMLTextAreaElement>("textarea")?.placeholder).toBe("Write…");
 			expect(el().querySelector(".opts")).toBeNull();
 		});
 

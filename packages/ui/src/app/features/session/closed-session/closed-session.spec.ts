@@ -16,7 +16,7 @@ describe("ClosedSessionComponent", () => {
 	it("shows the title, the questions and a link back to the list", () => {
 		const el = render(sessionView({ status: "answered", answers: {} }));
 		expect(el.querySelector("h1")?.textContent).toBe("My session");
-		expect(el.querySelectorAll(".past")).toHaveLength(2);
+		expect(el.querySelectorAll(".q")).toHaveLength(2);
 		expect(el.querySelector("a")?.getAttribute("href")).toBe("/");
 	});
 
@@ -30,8 +30,8 @@ describe("ClosedSessionComponent", () => {
 				},
 			}),
 		);
-		const [choice, free] = Array.from(el.querySelectorAll(".past-answer"));
-		expect(choice?.querySelector(".past-choice")?.textContent).toBe("Option B");
+		const [choice, free] = Array.from(el.querySelectorAll(".answer"));
+		expect(choice?.querySelector(".chosen-label")?.textContent).toContain("Option B");
 		expect(choice?.textContent).toContain("my note");
 		expect(free?.textContent?.trim()).toBe("because");
 	});
@@ -46,26 +46,26 @@ describe("ClosedSessionComponent", () => {
 				},
 			}),
 		);
-		const [choice, free] = Array.from(el.querySelectorAll(".past-answer"));
-		expect(choice?.querySelector(".past-text code")?.textContent).toBe("code");
-		expect(free?.querySelectorAll(".past-text li")).toHaveLength(2);
-		expect(free?.querySelector(".past-text strong")?.textContent).toBe("bold");
+		const [choice, free] = Array.from(el.querySelectorAll(".answer"));
+		expect(choice?.querySelector(".a-text code")?.textContent).toBe("code");
+		expect(free?.querySelectorAll(".a-text li")).toHaveLength(2);
+		expect(free?.querySelector(".a-text strong")?.textContent).toBe("bold");
 	});
 
 	it("falls back to the option id when the option has disappeared", () => {
 		const el = render(sessionView({ status: "answered", answers: { choice: { selected: ["gone"], text: "" } } }));
-		expect(el.querySelector(".past-choice")?.textContent).toBe("gone");
+		expect(el.querySelector(".chosen-label")?.textContent).toContain("gone");
 	});
 
 	it("flags a question without answer", () => {
 		const el = render(sessionView({ status: "answered", answers: {} }));
-		expect(el.querySelectorAll(".past-answer")[0]?.textContent).toContain("No answer.");
+		expect(el.querySelectorAll(".answer")[0]?.textContent).toContain("No answer.");
 	});
 
 	it("shows the decline reason and no answers for a declined session", () => {
 		const el = render(sessionView({ status: "declined", declineReason: "off topic" }));
 		expect(el.querySelector(".notice")?.textContent).toContain("off topic");
-		expect(el.querySelector(".past-answer")).toBeNull();
+		expect(el.querySelector(".answer")).toBeNull();
 	});
 
 	it("does not show a reason when the decline had none", () => {

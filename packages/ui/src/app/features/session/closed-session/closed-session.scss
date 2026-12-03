@@ -1,26 +1,18 @@
-.past {
-	margin: 1.5rem 0;
-	padding-top: 1rem;
-	border-top: 1px solid var(--rule);
+// Same page layout as the form: the whole width, the title on top.
+.layout {
+	padding: 0.75rem 1.5rem 4rem;
 }
 
-.past-head {
-	font-size: 1rem;
-	margin-bottom: 0.4rem;
-}
+.head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
 
-.past-answer {
-	margin-top: 0.75rem;
-	padding: 0.1rem 0.9rem;
-	background: var(--wash);
-	border-left: 3px solid var(--ok);
-	border-radius: 4px;
-}
-
-.past-choice {
-	font-weight: 600;
-}
-
-.past-text {
-	margin: 0.4rem 0;
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+		font-weight: 500;
+	}
 }

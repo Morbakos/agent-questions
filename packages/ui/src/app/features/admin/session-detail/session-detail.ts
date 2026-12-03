@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import type { AdminSessionView, Answer, Question } from "@agent-questions/shared";
 import { ApiService } from "../../../core/api";
 import { errorMessage } from "../../../core/errors";
-import { MarkdownPipe } from "../../../shared/markdown.pipe";
+import { AnsweredQuestionComponent } from "../../../shared/answered-question/answered-question";
 
 /** A user's session as seen by an admin: questions and answers, with no way to act. */
 @Component({
 	selector: "app-admin-session-detail",
-	imports: [MarkdownPipe, RouterLink, MatButtonModule, MatCardModule],
+	imports: [AnsweredQuestionComponent, RouterLink, MatButtonModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: "./session-detail.html",
+	styleUrl: "./session-detail.scss",
 })
 export class AdminSessionDetailComponent implements OnInit {
 	private readonly api = inject(ApiService);
@@ -38,13 +38,5 @@ export class AdminSessionDetailComponent implements OnInit {
 	/** Answer given, or failing that the draft the owner is currently typing. */
 	protected answerOf(session: AdminSessionView, question: Question): Answer | undefined {
 		return (session.answers ?? session.draft)[question.id];
-	}
-
-	protected chosen(question: Question, answer: Answer): { id: string; label: string; note: string }[] {
-		return answer.selected.map((id) => ({
-			id,
-			label: question.options?.find((option) => option.id === id)?.label ?? id,
-			note: answer.notes?.[id] ?? "",
-		}));
 	}
 }

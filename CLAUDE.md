@@ -97,11 +97,12 @@ tourne sur Bun. Ordre de build : `ui` → `server`.
   fichier `<nom>.html`** à côté du composant (`templateUrl`, comme le génère `ng generate component`), jamais de `template:`
   inline ; styles dans `<nom>.scss` (`styleUrl`) s'il y en a. Un pipe n'est pas injectable : pour l'appeler depuis le `.ts`,
   le déclarer dans `providers` du composant avant `inject(MonPipe)`.
-    - `src/app/core/` (`api.ts`, `app.config.ts`, `live.ts`), `src/app/shared/` (`markdown.pipe.ts`),
+    - `src/app/core/` (`api.ts`, `app.config.ts`, `live.ts`), `src/app/shared/` (`markdown.pipe.ts` ; `answered-question/` : carte en lecture seule d'une question et de sa réponse, même style que le formulaire, utilisée par la session clôturée et la supervision admin ; `link-guard/` : tout clic sur un lien vers une autre origine, onglet courant ou nouvel onglet, est intercepté (capture sur `document`, démarré par `App`) et demande confirmation dans un dialogue Material avant `window.open(..., "noopener,noreferrer")`),
       `src/app/features/home/` (liste en attente rafraîchie toutes les 5 s, historique paginé par curseur `before`, 50 par
       page), `src/app/features/session/` (`session.ts` : la page ; `session-state.ts` : état, brouillon, sondage ; sous-composants
-      dans un dossier chacun : `question/`, `markdown-field/` (textarea + aperçu markdown, pour texte libre, notes et « Other »), `outline/` (barre
-      repliable collée en haut : le formulaire occupe toute la largeur), `actions/`, `decline/`, `closed-session/` ; ils
+      dans un dossier chacun : `question/`, `markdown-field/` (champ maison, car Material n'a pas de champ riche, pour texte libre, notes et « Other » : la valeur est toujours le markdown brut ; le champ est découpé en paragraphes, celui en cours d'édition est un textarea, les autres sont rendus par le pipe), `outline/` (contenu
+      du `mat-sidenav` de la page : fermé par défaut, ouvert par un petit bouton en haut à gauche ; le formulaire occupe toute la largeur
+      quand il est fermé et se rétrécit quand il est ouvert), `actions/`, `decline/`, `closed-session/` ; ils
       injectent `SessionState` fourni par la page ; les textes saisis sont rendus en markdown en lecture seule (page
       clôturée, supervision admin) ; une session clôturée s'ouvre en lecture seule). **Une fonctionnalité à plusieurs
       composants a un sous-dossier par composant** (`admin/users/users.ts`…). Routes chargées à la demande (`loadComponent`).

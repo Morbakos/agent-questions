@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatSidenavModule } from "@angular/material/sidenav";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { MarkdownPipe } from "../../shared/markdown.pipe";
 import { ActionsComponent } from "./actions/actions";
@@ -20,6 +21,7 @@ import { SessionState } from "./session-state";
 		RouterLink,
 		MatButtonModule,
 		MatProgressBarModule,
+		MatSidenavModule,
 	],
 	providers: [SessionState, MarkdownPipe],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +31,9 @@ import { SessionState } from "./session-state";
 export class SessionComponent implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 	protected readonly session = inject(SessionState);
+
+	/** The outline drawer is closed by default so the questions get the whole width. */
+	protected readonly outlineOpen = signal(false);
 
 	private readonly markdownPipe = inject(MarkdownPipe);
 	protected readonly answerSentToAgent = computed(() =>

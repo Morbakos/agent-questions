@@ -1,4 +1,3 @@
-import { OverlayContainer } from "@angular/cdk/overlay";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { Question, SessionView } from "@agent-questions/shared";
@@ -23,43 +22,29 @@ describe("OutlineComponent", () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
-	/** Menu items live in the CDK overlay container, outside the component. */
-	const links = () =>
-		Array.from(
-			TestBed.inject(OverlayContainer).getContainerElement().querySelectorAll<HTMLButtonElement>(".outline-link"),
-		);
+	const links = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>(".outline-link"));
 
-	async function render({ open = true } = {}) {
+	function render() {
 		const fixture = TestBed.createComponent(OutlineComponent);
 		fixture.detectChanges();
-		const el = fixture.nativeElement as HTMLElement;
-		const trigger = () => el.querySelector<HTMLButtonElement>(".outline-toggle")!;
-		const toggle = async () => {
-			trigger().click();
-			fixture.detectChanges();
-			await fixture.whenStable();
-		};
-		if (open) {
-			await toggle();
-		}
-		return { fixture, el, trigger, toggle };
+		return { fixture, el: fixture.nativeElement as HTMLElement };
 	}
 
 	it("lists the questions by header, falling back to the id", async () => {
 		view.set(
 			sessionView({ questions: [sessionView().questions[0]!, { id: "nohead", prompt: "?", type: "text" }] }),
 		);
-		await render();
-		expect(links().map((b) => b.textContent?.trim())).toEqual(["Choice", "nohead"]);
+		const { el } = render();
+		expect(links(el).map((b) => b.textContent?.replace(/\s+/g, " ").trim())).toEqual(["1 Choice", "2 nohead"]);
 	});
 
 	it("ticks the answered questions and shows the progress", async () => {
 		state.done.mockImplementation((q) => q.id === "choice");
 		state.doneCount.set(1);
-		const { el } = await render();
-		expect(links()[0]?.classList.contains("done")).toBe(true);
-		expect(links()[0]?.textContent).toContain("✓");
-		expect(links()[1]?.classList.contains("done")).toBe(false);
+		const { el } = render();
+		expect(links(el)[0]?.classList.contains("done")).toBe(true);
+		expect(links(el)[0]?.textContent).toContain("✓");
+		expect(links(el)[1]?.classList.contains("done")).toBe(false);
 		expect(el.textContent).toContain("1 of 2 answered");
 		expect(el.querySelector("mat-progress-bar")?.getAttribute("aria-valuenow")).toBe("50");
 	});
@@ -71,9 +56,9 @@ describe("OutlineComponent", () => {
 		target.scrollIntoView = scrollIntoView;
 		document.body.append(target);
 		vi.stubGlobal("matchMedia", () => ({ matches: false }));
-		await render();
+		const { el } = render();
 
-		links()[1]!.click();
+		links(el)[1]!.click();
 		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
 		target.remove();
 	});
@@ -85,39 +70,16 @@ describe("OutlineComponent", () => {
 		target.scrollIntoView = scrollIntoView;
 		document.body.append(target);
 		vi.stubGlobal("matchMedia", () => ({ matches: true }));
-		await render();
+		const { el } = render();
 
-		links()[0]!.click();
+		links(el)[0]!.click();
 		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
 		target.remove();
 	});
 
-	it("is closed by default but still shows the progress", async () => {
-		const { el, trigger } = await render({ open: false });
-		expect(links()).toHaveLength(0);
-		expect(trigger().getAttribute("aria-expanded")).toBe("false");
-		expect(el.textContent).toContain("0 of 2 answered");
-	});
-
-	it("opens the menu from the trigger", async () => {
-		const { trigger, toggle } = await render({ open: false });
-		expect(trigger().getAttribute("aria-haspopup")).toBe("menu");
-		await toggle();
-		expect(trigger().getAttribute("aria-expanded")).toBe("true");
-	});
-
-	it("closes the menu after an item is used", async () => {
-		vi.stubGlobal("matchMedia", () => ({ matches: false }));
-		const { fixture, trigger } = await render();
-		links()[0]!.click();
-		fixture.detectChanges();
-		await fixture.whenStable();
-		expect(trigger().getAttribute("aria-expanded")).toBe("false");
-	});
-
 	it("renders nothing before the session is loaded", async () => {
 		view.set(null);
-		const { el } = await render({ open: false });
+		const { el } = render();
 		expect(el.querySelector("nav")).toBeNull();
 	});
 });

@@ -1,29 +1,35 @@
-<mat-form-field
-	appearance="outline"
-	subscriptSizing="dynamic">
+<div
+	class="field"
+	[class.focused]="active() >= 0"
+	(mousedown)="activateLast($event)">
 	@if (label(); as text) {
-		<mat-label>{{ text }}</mat-label>
+		<span class="field-label">{{ text }}</span>
 	}
-	<textarea
-		matInput
-		cdkTextareaAutosize
-		[cdkAutosizeMinRows]="rows()"
-		[attr.aria-label]="ariaLabel()"
-		[attr.aria-labelledby]="ariaLabelledby()"
-		[required]="ariaRequired() === true"
-		[placeholder]="placeholder()"
-		[value]="value()"
-		(input)="onInput($event)"></textarea>
-</mat-form-field>
-@if (value().trim()) {
-	<mat-slide-toggle
-		[checked]="preview()"
-		(change)="preview.set($event.checked)">
-		Preview (markdown)
-	</mat-slide-toggle>
-	@if (preview()) {
-		<div
-			class="md preview"
-			[innerHTML]="value() | markdown"></div>
+	@for (block of blocks(); track $index; let i = $index) {
+		@if (i === active() || !block.trim()) {
+			<textarea
+				cdkTextareaAutosize
+				[cdkAutosizeMinRows]="blocks().length === 1 ? rows() : 1"
+				[attr.data-active]="i === active() ? '' : null"
+				[attr.aria-label]="ariaLabel()"
+				[attr.aria-labelledby]="ariaLabelledby()"
+				[required]="ariaRequired() === true"
+				[placeholder]="blocks().length === 1 ? placeholder() : ''"
+				[value]="block"
+				(focus)="activate(i)"
+				(blur)="onBlur($event)"
+				(input)="onInput(i, $event)"></textarea>
+		} @else {
+			<div
+				class="block md"
+				role="button"
+				tabindex="0"
+				title="Click to edit"
+				[innerHTML]="block | markdown"
+				(mousedown)="$event.preventDefault(); $event.stopPropagation(); activate(i)"
+				(focus)="activate(i)"
+				(keydown.enter)="activate(i)"></div>
+		}
 	}
-}
+</div>
+<span class="hint">Markdown supported</span>
