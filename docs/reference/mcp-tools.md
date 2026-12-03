@@ -74,7 +74,7 @@ Used by `ask_user.questions` and `update_questions.questions`, and returned by `
 | Field              | Type                                | Required                 | Default | Bounds and rules                                                                                              |
 | ------------------ | ----------------------------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
 | `id`               | string                              | yes                      |         | Matches `^[a-z0-9_]{1,64}$` (snake_case). Unique within the call. Keys the answers.                           |
-| `prompt`           | string (markdown)                   | yes                      |         | 1 to 20,000 characters.                                                                                       |
+| `prompt`           | string (markdown)                   | yes                      |         | 1 to 20,000 characters. Agents are told to keep it scannable (short paragraphs, lists) and to put details in `context_markdown`. |
 | `type`             | `"single"`, `"multi"` or `"text"`   | yes                      |         | `single`: one option. `multi`: several options. `text`: free text.                                            |
 | `header`           | string                              | no                       | none    | At most 60 characters. Short label shown in the outline; also used in "missing answer" messages.              |
 | `context_markdown` | string (markdown)                   | no                       | none    | At most 200,000 characters. Code, diffs, trade-offs; shown in a collapsible block.                            |
@@ -90,7 +90,7 @@ Used by `ask_user.questions` and `update_questions.questions`, and returned by `
 | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------ |
 | `id`          | string  | yes      | 1 to 64 characters. Stable identifier, unique within the question.                                     |
 | `label`       | string  | yes      | 1 to 200 characters.                                                                                   |
-| `description` | string  | no       | At most 2,000 characters.                                                                              |
+| `description` | string (markdown) | no | At most 2,000 characters. Rendered as markdown under the option label.                                |
 | `recommended` | boolean | no       | Shows a "Recommended" badge. The option is not preselected. Several options may be marked. |
 
 ### `wait_seconds`

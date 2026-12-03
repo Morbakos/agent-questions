@@ -22,7 +22,13 @@ export const QuestionSchema = z
 			.regex(/^[a-z0-9_]{1,64}$/, "snake_case expected")
 			.describe("Stable identifier (snake_case), used to map answers"),
 		header: z.string().max(60).optional().describe("Short label shown in the outline"),
-		prompt: z.string().min(1).max(20_000).describe("The question itself (markdown)"),
+		prompt: z
+			.string()
+			.min(1)
+			.max(20_000)
+			.describe(
+				"The question itself (markdown). Keep it short and easy to scan: a sentence or two, then a list or short paragraphs, never one long paragraph. Write several proposals or points as a markdown list (one per line), and move code, long details and rationale to context_markdown.",
+			),
 		context_markdown: z
 			.string()
 			.max(200_000)
