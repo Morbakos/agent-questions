@@ -82,9 +82,12 @@ describe("MarkdownFieldComponent", () => {
 		expect(blocks(el)).toHaveLength(2);
 	});
 
-	it("shows the label and the markdown hint", () => {
-		const { el } = render({ label: "Other" });
+	it("shows the label, and the markdown hint only while the field is being edited", () => {
+		const { fixture, el } = render({ label: "Other" });
 		expect(el.querySelector(".field-label")?.textContent).toBe("Other");
+		expect(el.querySelector(".hint")).toBeNull();
+		el.querySelector("textarea")!.dispatchEvent(new FocusEvent("focus"));
+		fixture.detectChanges();
 		expect(el.querySelector(".hint")?.textContent).toBe("Markdown supported");
 	});
 

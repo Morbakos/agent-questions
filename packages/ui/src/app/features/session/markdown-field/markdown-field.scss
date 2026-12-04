@@ -1,5 +1,6 @@
 :host {
 	display: block;
+	position: relative;
 }
 
 .field {
@@ -48,9 +49,12 @@ textarea {
 	}
 }
 
+/* Only while typing, and out of the flow: the field keeps its height, the hint does not push the form down. */
 .hint {
-	display: block;
-	padding: 0.25rem 1rem 0;
+	position: absolute;
+	right: 1rem;
+	margin-top: 0.125rem;
+	pointer-events: none;
 	font-size: 0.75rem;
 	color: var(--mat-sys-on-surface-variant);
 }
