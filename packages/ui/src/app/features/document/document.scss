@@ -83,6 +83,11 @@
 	width: 20rem;
 }
 
+.pick {
+	position: absolute;
+	z-index: 10;
+}
+
 .popover-quote {
 	margin: 0 0 0.5rem;
 	font-style: italic;

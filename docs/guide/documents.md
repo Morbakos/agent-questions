@@ -25,7 +25,8 @@ in one place, so the same question is not asked twice with contradictory answers
 
 ## Commenting
 
-Select a passage of the text to comment on it. The comment is attached to the passage you quoted, and follows it if the
+Highlight a passage of the text as you read: a small **Comment** button appears next to it, and the comment box opens only
+when you press it. Highlighting without commenting leaves nothing behind. The comment is attached to the passage you quoted, and follows it if the
 agent rewrites the text around it. If the passage itself disappears, the comment stays in the side panel marked
 **Outdated**, never deleted.
 

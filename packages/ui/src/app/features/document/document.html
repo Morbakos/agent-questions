@@ -153,6 +153,19 @@
 						(resolve)="state.setResolved($event.id, $event.resolved)" />
 				</aside>
 
+				@if (picked(); as p) {
+					<button
+						mat-flat-button
+						class="pick"
+						type="button"
+						[style.left.px]="p.x"
+						[style.top.px]="p.y"
+						(mousedown)="$event.preventDefault()"
+						(click)="comment()">
+						Comment
+					</button>
+				}
+
 				@if (draft(); as d) {
 					<mat-card
 						class="popover"

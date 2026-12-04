@@ -3,6 +3,7 @@ import {
 	Component,
 	DestroyRef,
 	ElementRef,
+	HostListener,
 	Injector,
 	afterNextRender,
 	OnInit,
@@ -75,6 +76,8 @@ export class DocumentComponent implements OnInit {
 	private readonly layout = viewChild<ElementRef<HTMLElement>>("layout");
 
 	protected readonly draft = signal<Draft | null>(null);
+	/** Passage just highlighted, waiting for the user to choose "Comment". */
+	protected readonly picked = signal<Draft | null>(null);
 	protected readonly draftText = signal("");
 	protected readonly commenting = signal(false);
 	/** Root comments whose passage was not found after the last render. */
@@ -164,16 +167,49 @@ export class DocumentComponent implements OnInit {
 			}
 			return;
 		}
+		// Readers highlight as they read: only offer a button, the comment box opens when they ask for it.
+		this.dropPicked();
 		const rect = range.getBoundingClientRect();
 		const layout = this.layout()?.nativeElement.getBoundingClientRect();
-		this.draftText.set("");
-		this.draft.set({
+		this.picked.set({
 			sectionId: scope.dataset["section"] ?? "",
 			annotationId: annotation.id,
 			quote: describeQuote(range, scope),
 			x: Math.max(0, Math.min(rect.left - (layout?.left ?? 0), (layout?.width ?? 0) - 340)),
 			y: rect.bottom - (layout?.top ?? 0) + 8,
 		});
+	}
+
+	/** Forgets the picked passage and its temporary highlight. */
+	private dropPicked() {
+		const picked = this.picked();
+		if (picked) {
+			this.annotator?.removeAnnotation(picked.annotationId);
+			this.picked.set(null);
+		}
+	}
+
+	/** Opens the comment box on the picked passage (replacing a box left open on another one). */
+	protected comment() {
+		const picked = this.picked();
+		if (!picked) {
+			return;
+		}
+		const previous = this.draft();
+		if (previous) {
+			this.annotator?.removeAnnotation(previous.annotationId);
+		}
+		this.draftText.set("");
+		this.draft.set(picked);
+		this.picked.set(null);
+	}
+
+	/** A click elsewhere collapses the selection: the button goes away with it. */
+	@HostListener("document:selectionchange")
+	protected onSelectionChange() {
+		if (this.picked() && window.getSelection()?.isCollapsed) {
+			this.dropPicked();
+		}
 	}
 
 	/** Pushes the open comments to Recogito (which calls `selectorReviveFn`) and records which ones were not found. */
