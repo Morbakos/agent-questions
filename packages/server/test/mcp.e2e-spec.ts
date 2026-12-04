@@ -56,10 +56,18 @@ describe("MCP protocol negotiation and tools/list", () => {
 		const { tools } = await client.listTools();
 		expect(tools.map((tool) => tool.name).sort()).toEqual([
 			"ask_user",
+			"close_document",
+			"create_document",
 			"get_answers",
+			"get_document",
 			"get_session",
 			"remove_questions",
+			"remove_sections",
+			"reopen_document",
+			"reply_to_comment",
+			"update_document",
 			"update_questions",
+			"wait_for_changes",
 		]);
 	});
 

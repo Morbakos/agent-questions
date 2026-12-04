@@ -38,3 +38,16 @@ export const waitingAdvice = ({ defaultWaitSeconds }: AppConfig): string =>
 			"the status is 'answered' or 'declined'. Do not stop and wait for the user to tell you they have answered. " +
 			"If your client can, run the call as a background task (or in a background subagent) instead of blocking " +
 			"the main thread. ";
+
+/**
+ * What `create_document` says about waiting for the user. A document is long-lived: the agent shares the address, keeps
+ * working, and listens with `wait_for_changes`, which waits like `get_answers` does (`wait_seconds`, default from
+ * `AQ_WAIT_SECONDS`).
+ */
+export const documentWaitingAdvice = ({ defaultWaitSeconds }: AppConfig): string =>
+	defaultWaitSeconds === 0
+		? "wait_for_changes does not wait by default: it returns what changed so far, so call it when you need the " +
+			"user's decisions (set wait_seconds to wait for them)."
+		: `wait_for_changes waits up to ${defaultWaitSeconds} seconds for something to happen, and the user may take ` +
+			"longer: when it returns status 'pending', call it again straight away unless you have other useful work " +
+			"to do. Do not stop and wait for the user to tell you they answered.";

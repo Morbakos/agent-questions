@@ -30,7 +30,7 @@ describe("MCP tool descriptions (e2e)", () => {
 
 	it("reflect the default wait timeout from the configuration", () => {
 		const withWait = schemas.filter((schema) => schema.includes("wait_seconds"));
-		expect(withWait.length).toBe(4);
+		expect(withWait.length).toBe(5);
 		for (const schema of withWait) {
 			expect(schema).toContain("default 123");
 		}
@@ -40,6 +40,12 @@ describe("MCP tool descriptions (e2e)", () => {
 		expect(descriptions.ask_user).toContain("waits up to 123 seconds");
 		expect(descriptions.ask_user).toContain("call get_answers with that session_id straight away");
 		expect(descriptions.ask_user).toContain("Do not stop and wait for the user to tell you they have answered");
+	});
+
+	it("tell the agent to call wait_for_changes again, with the configured delay", () => {
+		expect(descriptions.wait_for_changes).toContain("waits up to 123 seconds");
+		expect(descriptions.wait_for_changes).toContain("call it again straight away");
+		expect(descriptions.create_document).toContain("waits up to 123 seconds");
 	});
 
 	it("give the relay instruction in ask_user when noOpen is on", () => {

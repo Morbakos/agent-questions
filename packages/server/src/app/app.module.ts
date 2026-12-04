@@ -5,6 +5,7 @@ import { ServeStaticModule } from "@nestjs/serve-static";
 import { TerminusModule } from "@nestjs/terminus";
 import { AuthModule } from "@app/auth/auth.module.js";
 import { type CoreOptions, CoreModule } from "@app/core/core.module.js";
+import { DocumentsModule } from "@app/documents/documents.module.js";
 import { EventsModule } from "@app/events/events.module.js";
 import { HealthController } from "@app/health/api/health.controller.js";
 import { UnknownRouteController } from "@app/http/unknown-route.controller.js";
@@ -13,7 +14,7 @@ import { QuestionsMcpModule } from "@app/mcp/mcp.module.js";
 import { SessionsModule } from "@app/sessions/sessions.module.js";
 
 @Module({
-	imports: [SessionsModule, EventsModule, TerminusModule],
+	imports: [SessionsModule, DocumentsModule, EventsModule, TerminusModule],
 	controllers: [HealthController, UnknownRouteController],
 })
 export class AppModule {

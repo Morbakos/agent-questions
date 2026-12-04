@@ -9,14 +9,30 @@ import { ApiTokenEntity } from "@app/auth/persistence/entities/api-token.entity.
 import { AuthSessionEntity } from "@app/auth/persistence/entities/auth-session.entity.js";
 import { InvitationEntity } from "@app/auth/persistence/entities/invitation.entity.js";
 import { UserEntity } from "@app/auth/persistence/entities/user.entity.js";
+import { DocumentCommentEntity } from "@app/documents/persistence/entities/document-comment.entity.js";
+import { DocumentEventEntity } from "@app/documents/persistence/entities/document-event.entity.js";
+import { DocumentEntity } from "@app/documents/persistence/entities/document.entity.js";
 import { SessionEntity } from "@app/sessions/persistence/session.entity.js";
 import { Migration001Initial } from "./migrations/migration-001-initial.js";
+import { Migration002Documents } from "./migrations/migration-002-documents.js";
 
 /** All entities, listed explicitly: the Bun bundle has no file discovery. */
-export const entities = [SessionEntity, UserEntity, AuthSessionEntity, InvitationEntity, ApiTokenEntity];
+export const entities = [
+	SessionEntity,
+	UserEntity,
+	AuthSessionEntity,
+	InvitationEntity,
+	ApiTokenEntity,
+	DocumentEntity,
+	DocumentCommentEntity,
+	DocumentEventEntity,
+];
 
 /** The `name` is explicit: a minifier could rename classes and change the name registered in the database. */
-const migrationsList = [{ name: "Migration001Initial", class: Migration001Initial }];
+const migrationsList = [
+	{ name: "Migration001Initial", class: Migration001Initial },
+	{ name: "Migration002Documents", class: Migration002Documents },
+];
 
 /**
  * SQLite settings applied once at open. The WAL never shrinks on its own: by default it reaches ~4 MB

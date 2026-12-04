@@ -1,10 +1,12 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 import { Authenticate } from "@nestjs/authentication";
 import { McpModule } from "@nestjs/mcp";
+import { DocumentsModule } from "@app/documents/documents.module.js";
 import { ApiKeyAuth } from "@app/auth/providers/api-key-auth.js";
 import { LocalAuth } from "@app/auth/providers/local-auth.js";
 import type { AppConfig } from "@app/config/config.js";
 import { setRuntimeConfig } from "@app/config/runtime-config.js";
+import { DocumentResponder } from "@app/mcp/document-responder.js";
 import { QuestionResponder } from "@app/mcp/question-responder.js";
 import { relayHintOf } from "@app/mcp/relay-hint.js";
 import { SessionsModule } from "@app/sessions/sessions.module.js";
@@ -30,10 +32,12 @@ export class QuestionsMcpModule {
 		const relayHint = relayHintOf(config);
 		setRuntimeConfig(config);
 		const { QuestionTools } = await import("./api/question-tools.js");
+		const { DocumentTools } = await import("./api/document-tools.js");
 		return {
 			module: QuestionsMcpModule,
 			imports: [
 				SessionsModule,
+				DocumentsModule,
 				McpModule.forRoot({
 					name: "agent-questions",
 					version: APP_VERSION,
@@ -44,7 +48,7 @@ export class QuestionsMcpModule {
 					decorators: [Authenticate({ providers: [ApiKeyAuth, LocalAuth] })],
 				}),
 			],
-			providers: [QuestionResponder, QuestionTools],
+			providers: [QuestionResponder, QuestionTools, DocumentResponder, DocumentTools],
 		};
 	}
 }

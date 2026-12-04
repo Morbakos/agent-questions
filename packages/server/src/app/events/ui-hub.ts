@@ -72,9 +72,9 @@ export class UiHub implements BeforeApplicationShutdown {
 		});
 	}
 
-	/** Announces a new question session of `owner` to their open tabs. */
-	announce(owner: string, { id, title }: { id: string; title: string }): void {
-		const event = { sessionId: id, title };
+	/** Announces a new question session (or document, with `kind`) of `owner` to their open tabs. */
+	announce(owner: string, { id, title, kind }: { id: string; title: string; kind?: "document" }): void {
+		const event: UiNewSessionEvent = { sessionId: id, title, ...(kind && { kind }) };
 		const now = Date.now();
 		for (const [key, entry] of this.lastAnnounce) {
 			if (now - entry.at >= REPLAY_MS) {

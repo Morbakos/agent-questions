@@ -6,6 +6,8 @@ import { UserRepository } from "@app/auth/persistence/user.repository.js";
 import { appConfigOf } from "@app/config/app.config.js";
 import type { AppConfig } from "@app/config/config.js";
 import { loadConfig } from "@app/config/config.js";
+import { DocumentRepository } from "@app/documents/persistence/document.repository.js";
+import { MikroDocumentRepository } from "@app/documents/persistence/mikro-document.repository.js";
 import { UiHub } from "@app/events/ui-hub.js";
 import { MikroSessionRepository } from "@app/sessions/persistence/mikro-session.repository.js";
 import { SessionRepository } from "@app/sessions/persistence/session.repository.js";
@@ -39,10 +41,11 @@ export class CoreModule {
 			providers: [
 				StorageBootstrap,
 				{ provide: SessionRepository, useClass: MikroSessionRepository },
+				{ provide: DocumentRepository, useClass: MikroDocumentRepository },
 				{ provide: UserRepository, useClass: MikroUserRepository },
 				{ provide: UiHub, useValue: hub },
 			],
-			exports: [SessionRepository, UserRepository, UiHub],
+			exports: [SessionRepository, DocumentRepository, UserRepository, UiHub],
 		};
 	}
 }
