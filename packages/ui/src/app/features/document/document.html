@@ -161,14 +161,24 @@
 
 				@if (picked(); as p) {
 					<button
-						mat-flat-button
+						mat-mini-fab
 						class="pick"
 						type="button"
-						[style.left.px]="p.x"
-						[style.top.px]="p.y"
+						aria-label="Comment on the selected text"
+						title="Comment"
+						[style.left.px]="p.buttonX"
+						[style.top.px]="p.buttonY"
 						(mousedown)="$event.preventDefault()"
 						(click)="comment()">
-						Comment
+						<svg
+							viewBox="0 0 24 24"
+							width="24"
+							height="24"
+							fill="currentColor"
+							aria-hidden="true">
+							<path
+								d="M22 4c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4zm-2 13.17L18.83 16H4V4h16v13.17zM13 5h-2v2H9v2h2v2h2V9h2V7h-2z" />
+						</svg>
 					</button>
 				}
 

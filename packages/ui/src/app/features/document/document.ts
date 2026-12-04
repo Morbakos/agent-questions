@@ -40,6 +40,9 @@ interface Draft {
 	/** Position of the popover inside the layout (px). */
 	x: number;
 	y: number;
+	/** Position of the comment button: just above the end of the highlight, under the pointer's reach and never over the selected text. */
+	buttonX: number;
+	buttonY: number;
 }
 
 /**
@@ -194,6 +197,7 @@ export class DocumentComponent implements OnInit {
 		// Readers highlight as they read: only offer a button, the comment box opens when they ask for it.
 		this.dropPicked();
 		const rect = range.getBoundingClientRect();
+		const end = Array.from(range.getClientRects()).at(-1) ?? rect;
 		const layout = this.layout()?.nativeElement.getBoundingClientRect();
 		this.picked.set({
 			sectionId: scope.dataset["section"] ?? "",
@@ -201,6 +205,8 @@ export class DocumentComponent implements OnInit {
 			quote: describeQuote(range, scope),
 			x: Math.max(0, Math.min(rect.left - (layout?.left ?? 0), (layout?.width ?? 0) - 340)),
 			y: rect.bottom - (layout?.top ?? 0) + 8,
+			buttonX: Math.min(end.right - (layout?.left ?? 0) - 20, (layout?.width ?? 0) - 48),
+			buttonY: end.top - (layout?.top ?? 0) - 48,
 		});
 	}
 

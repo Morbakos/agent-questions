@@ -31,7 +31,7 @@ you open it from the list or answer it. Click an entry to jump to the question.
 
 ## Commenting
 
-Highlight a passage of the text as you read: a small **Comment** button appears next to it, and the comment box opens only
+Highlight a passage of the text as you read: a small comment button (a speech bubble) appears next to it, and the comment box opens only
 when you press it. Highlighting without commenting leaves nothing behind. The comment is attached to the passage you quoted, and follows it if the
 agent rewrites the text around it. If the passage itself disappears, the comment stays in the side panel marked
 **Outdated**, never deleted.
