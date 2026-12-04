@@ -68,3 +68,28 @@ export function validateAnswers(questions: Question[], answers: Answers): string
 	}
 	return errors;
 }
+
+/** Whether two answers say the same thing: the order of the selected options and empty notes do not matter. */
+export function sameAnswer(a: Answer | undefined, b: Answer | undefined): boolean {
+	const normal = (answer: Answer | undefined) =>
+		JSON.stringify({
+			selected: [...(answer?.selected ?? [])].sort(),
+			text: answer?.text ?? "",
+			notes: Object.entries(answer?.notes ?? {})
+				.filter(([, note]) => note !== "")
+				.sort(([x], [y]) => x.localeCompare(y)),
+		});
+	return normal(a) === normal(b);
+}
+
+/**
+ * Drops from an answer what no longer exists in the question: selected options that disappeared, the notes of options
+ * that are not selected anymore, and every note when notes are now off. Free text is kept.
+ */
+export function pruneAnswer(question: Question, answer: Answer): Answer {
+	const known = new Set((question.options ?? []).map((option) => option.id));
+	const selected = answer.selected.filter((id) => known.has(id));
+	const { notes, ...rest } = answer;
+	const kept = allowsNotes(question) ? Object.entries(notes ?? {}).filter(([id]) => selected.includes(id)) : [];
+	return { ...rest, selected, ...(kept.length > 0 && { notes: Object.fromEntries(kept) }) };
+}

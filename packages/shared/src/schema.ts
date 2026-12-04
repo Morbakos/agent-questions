@@ -90,3 +90,13 @@ export type Option = z.infer<typeof OptionSchema>;
 /** Body of a refusal: the user declines to answer, with an optional reason relayed to the agent. */
 export const DeclineSchema = z.object({ reason: z.string().max(2000).default("") });
 export type QuestionType = Question["type"];
+
+/** Body of a new comment on a quoted passage of a document (W3C text quote: the quote and a little context). */
+export const CommentInputSchema = z.object({
+	sectionId: z.string().min(1).max(64),
+	quote: z.string().min(1).max(2000),
+	prefix: z.string().max(200).default(""),
+	suffix: z.string().max(200).default(""),
+	text: z.string().min(1).max(5000),
+});
+export type CommentInput = z.infer<typeof CommentInputSchema>;
