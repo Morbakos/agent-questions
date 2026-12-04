@@ -36,5 +36,10 @@ export const routes: Routes = [
 		canMatch: [adminGuard],
 		loadChildren: () => import("./features/admin/admin.routes").then((m) => m.ADMIN_ROUTES),
 	},
+	{
+		path: "d/:id",
+		title: "Document",
+		loadComponent: () => import("./features/document/document").then((m) => m.DocumentComponent),
+	},
 	{ path: "**", redirectTo: "" },
 ];

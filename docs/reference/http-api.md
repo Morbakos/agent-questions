@@ -83,6 +83,15 @@ Listing history and the admin session list return a page and a cursor:
 | `PUT /api/sessions/:id/draft`           | UI session         | Save the draft                                       |
 | `POST /api/sessions/:id/answers`        | UI session         | Submit the answers                                   |
 | `POST /api/sessions/:id/decline`        | UI session         | Decline to answer                                    |
+| `GET /api/documents`                     | UI session         | Open documents (`?status=closed` for closed ones)    |
+| `GET /api/documents/:id`                 | UI session         | One document with its comments                       |
+| `GET /api/documents/:id/export.md`       | UI session         | The document as markdown, answers in place           |
+| `PUT /api/documents/:id/draft`           | UI session         | Save the draft (silent, no event)                    |
+| `POST /api/documents/:id/send`           | UI session         | "Send to agent": confirm every changed draft         |
+| `POST /api/documents/:id/comments`       | UI session         | Comment on a quoted passage                          |
+| `PATCH /api/documents/:id/comments/:cid` | UI session         | Resolve or reopen a thread                           |
+| `POST /api/documents/:id/close`          | UI session         | Close (reversible)                                   |
+| `POST /api/documents/:id/reopen`         | UI session         | Reopen                                               |
 | `GET /api/events`                       | UI session         | Server-sent events                                   |
 | `POST /api/account/password`            | UI session         | Change own password                                  |
 | `GET /api/account/tokens`               | UI session         | List own API tokens                                  |
@@ -318,6 +327,26 @@ curl -s -X POST http://127.0.0.1:4317/api/sessions/<session_id>/answers \
 ```
 
 In the server profile add the session cookie (`-H 'Cookie: ...'`); an API token does not work here.
+
+## Documents
+
+Shapes (`DocumentView`, `DocumentSummary`, `DocumentCommentView`) are in `packages/shared/src/views.ts`. Every route is for
+the signed-in user's own documents (another user's is `404`) and refuses an API token.
+
+- `GET /api/documents` returns `DocumentSummary[]` (`id`, `title`, `status`, `createdAt`, `updatedAt`, `questionCount`,
+  `answeredCount`), most recently updated first.
+- `GET /api/documents/:id` returns the `DocumentView`: `sections` (`{ id, title, markdown }`, questions as
+  `<!-- question: id -->` markers), `questions`, confirmed `answers`, unsent `draft`, `comments`, `revision`, `status`. The
+  UI polls it every 5 seconds.
+- `PUT /api/documents/:id/draft` stores the form state like a session draft and writes **no event**. `409` once closed.
+- `POST /api/documents/:id/send` confirms every question whose draft is answered and differs from its confirmed answer,
+  in one transaction, and answers `{ "sent": <n> }`. Each one writes `answered` (first time) or `answer_changed` (with
+  the previous value).
+- `POST /api/documents/:id/comments` takes `{ sectionId, quote, prefix, suffix, text }`. A text with `@agent` as a
+  separate word also writes a `mention` event.
+- `PATCH /api/documents/:id/comments/:commentId` takes `{ "resolved": true | false }`.
+- `POST /api/documents/:id/close` and `/reopen` are idempotent. While closed, the writes above answer `409`.
+- `GET /api/documents/:id/export.md` answers `text/markdown`: the same text as the `get_document` tool.
 
 ## Events
 

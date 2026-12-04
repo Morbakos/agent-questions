@@ -1,0 +1,48 @@
+.title {
+	font-size: 0.95rem;
+	margin: 0 0 0.75rem;
+}
+
+.thread {
+	margin: 0 0 1rem;
+	padding: 0.75rem 1rem;
+	background: var(--mat-sys-surface-container-low);
+	border-radius: 1rem;
+
+	&.resolved {
+		opacity: 0.65;
+	}
+}
+
+.quote {
+	margin: 0 0 0.5rem;
+	padding-left: 0.6rem;
+	border-left: 3px solid var(--mat-sys-primary);
+	font-style: italic;
+	overflow-wrap: anywhere;
+}
+
+.comment {
+	margin: 0 0 0.5rem;
+
+	&.agent {
+		padding-left: 0.6rem;
+		border-left: 3px solid var(--mat-sys-tertiary);
+	}
+}
+
+.who {
+	font-size: 0.75rem;
+	color: var(--mat-sys-on-surface-variant);
+}
+
+.outdated {
+	color: var(--mat-sys-error);
+	font-size: 0.85rem;
+	margin: 0 0 0.5rem;
+}
+
+.muted {
+	color: var(--mat-sys-on-surface-variant);
+	font-size: 0.9rem;
+}

@@ -1,0 +1,39 @@
+<h2 class="title">Comments ({{ threads().length }})</h2>
+@if (threads().length === 0) {
+	<p class="muted">
+		Select a passage of the text to comment on it. Mention <code>&#64;agent</code> to notify the agent right away;
+		otherwise it only sees the comment when you tell it to.
+	</p>
+}
+@for (thread of threads(); track thread.root.id) {
+	<article
+		class="thread"
+		[class.resolved]="thread.root.resolved"
+		[attr.data-comment]="thread.root.id">
+		<blockquote class="quote">{{ thread.root.quote }}</blockquote>
+		@if (outdated().has(thread.root.id)) {
+			<p class="outdated">Outdated: the agent changed this passage.</p>
+		}
+		@for (comment of [thread.root].concat(thread.replies); track comment.id) {
+			<div
+				class="comment"
+				[class.agent]="comment.author === 'agent'">
+				<span class="who"
+					>{{ comment.author === "agent" ? "Agent" : "You" }} ·
+					{{ comment.createdAt | date: "MMM d, HH:mm" }}</span
+				>
+				<div
+					class="md"
+					[innerHTML]="comment.text | markdown"></div>
+			</div>
+		}
+		@if (!disabled()) {
+			<button
+				mat-button
+				type="button"
+				(click)="resolve.emit({ id: thread.root.id, resolved: !thread.root.resolved })">
+				{{ thread.root.resolved ? "Reopen" : "Resolve" }}
+			</button>
+		}
+	</article>
+}

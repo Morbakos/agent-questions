@@ -1,6 +1,6 @@
 # MCP tools reference
 
-Agent Questions exposes five MCP tools: [`ask_user`](#ask_user), [`get_answers`](#get_answers),
+Agent Questions exposes five MCP tools for question sessions (and eight [document tools](#document-tools)): [`ask_user`](#ask_user), [`get_answers`](#get_answers),
 [`get_session`](#get_session), [`update_questions`](#update_questions) and [`remove_questions`](#remove_questions). This page lists every parameter, result and error. For the concepts behind
 them (sessions, waiting, idempotent resume) see [Concepts](../guide/concepts.md); to wire a client, see
 [Connect your agent](../guide/connect-your-agent.md).
@@ -239,6 +239,50 @@ Removes questions from a session that is still pending. What the user already ty
 
 It increments `revision` by one, drops the draft of the removed questions, recomputes the hash, then waits and returns
 a [result](#results) like `update_questions`. An unknown id, or an attempt to remove every question, fails.
+
+## Document tools
+
+A document is a markdown text with questions placed in it by markers. The concepts are in
+[Documents](../guide/documents.md). Like the session tools, these take the owner from the authenticated request, and
+another user's document is reported as unknown. Only `wait_for_changes` waits.
+
+The text holds one line `<!-- question: <id> -->` per question, alone on its line and outside code blocks. **Markers and
+questions must match exactly, one to one.** Every write is validated on the resulting state; a violation is refused with
+the ids named (`422`) and nothing is stored.
+
+| Tool                                 | Purpose                                                                                                          | Main parameters                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `create_document`                    | Publish a document. Returns at once with `document_id`, `url`, section ids and question ids.                     | `title`; `markdown` **or** `sections` (`{ id?, title?, markdown }`); `split_level`; `questions`         |
+| `update_document`                    | Add or replace sections and questions **by id**; remove questions. Refused while the document is closed.         | `document_id`; `title`; `sections`; `questions`; `remove_question_ids`; `after_section_id`; `expected_revision` |
+| `remove_sections`                    | Destructive: remove sections and the questions whose markers they hold. Keeps at least one section.              | `document_id`; `section_ids`; `expected_revision`                                                       |
+| `wait_for_changes`                   | Return the events since the last call, waiting up to `wait_seconds` (default `AQ_WAIT_SECONDS`). Never waits on a closed document. | `document_id`; `after_seq` (replay without moving the cursor); `wait_seconds`                |
+| `get_document`                       | Read the document with each question replaced by its confirmed answer, or as `json`. Consumes no event.          | `document_id`; `format` (`markdown` or `json`); `include_comments`; `include_history`                   |
+| `reply_to_comment`                   | Reply in the thread of a comment, optionally resolving it. Writes no event.                                      | `document_id`; `comment_id`; `text`; `resolve`                                                          |
+| `close_document`, `reopen_document`  | Reversible closing, when the user asked for it. Idempotent.                                                      | `document_id`                                                                                           |
+
+### `wait_for_changes` result
+
+```json
+{
+	"status": "changes",
+	"document_id": "6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
+	"document_status": "open",
+	"revision": 4,
+	"url": "http://127.0.0.1:4317/d/6f1d3c1e-9d3b-4a53-9c1e-0f4f5f6a7b8c",
+	"events": [
+		{ "seq": 7, "type": "answered", "at": "2026-12-04T10:00:00.000Z", "question_id": "storage", "after": { "selected": ["SQLite"] } },
+		{ "seq": 9, "type": "mention", "at": "2026-12-04T10:02:00.000Z", "comment": { "id": "...", "section_id": "migration", "quote": "drop the legacy table", "text": "@agent this ignores the audit job.", "thread": [{ "author": "user", "text": "@agent this ignores the audit job." }] } }
+	]
+}
+```
+
+`status` is `changes`, `pending` (nothing new: call again, with a `message`) or `closed` (the user closed the document;
+nothing changes until it is reopened). Event types: `answered` (first confirmation), `answer_changed` (with `before` and
+`after`), `mention`, `closed`, `reopened`. Each event is returned once: the server keeps a read cursor per document.
+Comments that do not mention `@agent` produce no event; read them with `get_document(include_comments: true)`.
+
+When an edit removes options from a question, the selected options that no longer exist are dropped from its confirmed
+answer, and the agent is told with an `answer_changed` event.
 
 ## Results
 

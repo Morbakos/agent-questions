@@ -5,7 +5,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatListModule } from "@angular/material/list";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { RouterLink } from "@angular/router";
-import type { SessionSummary } from "@agent-questions/shared";
+import type { DocumentSummary, SessionSummary } from "@agent-questions/shared";
 import { ApiService } from "../../core/api";
 
 /** Refresh interval of the pending questions list. */
@@ -23,6 +23,8 @@ export class HomeComponent implements OnInit {
 	private api = inject(ApiService);
 	private destroyRef = inject(DestroyRef);
 	readonly sessions = signal<SessionSummary[]>([]);
+	/** Open documents (the agent shared a text with questions inside it). */
+	readonly documents = signal<DocumentSummary[]>([]);
 	readonly history = signal<SessionSummary[]>([]);
 	/** Cursor of the next history page; `null` when there are no more. */
 	readonly nextBefore = signal<string | null>(null);
@@ -41,6 +43,11 @@ export class HomeComponent implements OnInit {
 				return Promise.resolve();
 			}
 			this.loading = true;
+			// Documents are a bonus on this page: a failure there never hides the questions.
+			void this.api.listDocuments().then(
+				(d) => this.documents.set(d),
+				() => undefined,
+			);
 			return this.api
 				.list()
 				.then(

@@ -94,7 +94,12 @@ export class LiveService {
 			return;
 		}
 		this.incoming.set(null);
-		void this.router.navigate(["/s", offer.sessionId]);
+		void this.router.navigate([this.base(offer), offer.sessionId]);
+	}
+
+	/** Route prefix of what was announced: a document or a question session. */
+	private base({ kind }: UiNewSessionEvent): string {
+		return kind === "document" ? "/d" : "/s";
 	}
 
 	/** Ignores the proposed questions (they stay available in the pending list). */
@@ -103,7 +108,7 @@ export class LiveService {
 	}
 
 	private onNewSession(event: UiNewSessionEvent): void {
-		if (this.router.url === `/s/${event.sessionId}`) {
+		if (this.router.url === `${this.base(event)}/${event.sessionId}`) {
 			return; // already there (it is the tab the server has just opened)
 		}
 		this.markUnseen();
@@ -111,7 +116,7 @@ export class LiveService {
 			this.incoming.set(event);
 			return;
 		}
-		void this.router.navigate(["/s", event.sessionId]);
+		void this.router.navigate([this.base(event), event.sessionId]);
 	}
 
 	/** A site cannot bring its tab to the foreground: in the background, we flag it in its title. */

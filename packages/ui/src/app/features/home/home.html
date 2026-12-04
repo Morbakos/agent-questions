@@ -30,6 +30,24 @@
 		}
 	</mat-nav-list>
 
+	@if (documents().length > 0) {
+		<h2 class="history-title">Documents</h2>
+		<mat-nav-list class="session-list">
+			@for (d of documents(); track d.id) {
+				<a
+					mat-list-item
+					[routerLink]="['/d', d.id]">
+					<span matListItemTitle>{{ d.title }}</span>
+					<span matListItemLine
+						>{{ d.answeredCount }}/{{ d.questionCount }}
+						{{ d.questionCount > 1 ? "questions" : "question" }} answered, updated
+						{{ d.updatedAt | date: "MMM d, HH:mm" }}</span
+					>
+				</a>
+			}
+		</mat-nav-list>
+	}
+
 	@if (history().length > 0) {
 		<h2 class="history-title">History</h2>
 		<mat-nav-list class="session-list history-list">

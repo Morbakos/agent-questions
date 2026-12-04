@@ -1,0 +1,179 @@
+import { HttpErrorResponse } from "@angular/common/http";
+import { TestBed } from "@angular/core/testing";
+import { type ApiMock, apiMock, documentView, singleQuestion } from "../../../testing/fixtures";
+import { ApiService } from "../../core/api";
+import { DRAFT_DELAY_MS, POLL_MS } from "../session/session-state";
+import { DocumentState } from "./document-state";
+
+describe("DocumentState", () => {
+	let api: ApiMock;
+	let state: DocumentState;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		api = apiMock();
+		TestBed.configureTestingModule({ providers: [DocumentState, { provide: ApiService, useValue: api }] });
+		state = TestBed.inject(DocumentState);
+	});
+
+	afterEach(() => vi.useRealTimers());
+
+	const ready = async (view = documentView()) => {
+		api.getDocument.mockResolvedValue(view);
+		await state.init(view.id);
+	};
+
+	it("is missing when the document cannot be loaded", async () => {
+		api.getDocument.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+		await state.init("x");
+		expect(state.state()).toBe("missing");
+	});
+
+	it("starts each question from the draft, else the confirmed answer, else empty", async () => {
+		await ready(
+			documentView({
+				draft: { choice: { selected: ["b"], text: "" } },
+				answers: { free: { selected: [], text: "6" } },
+			}),
+		);
+		expect(state.answers()).toEqual({
+			choice: { selected: ["b"], text: "" },
+			free: { selected: [], text: "6" },
+		});
+	});
+
+	it("saves the draft silently after a delay, once for several edits", async () => {
+		await ready();
+		state.onAnswer("choice", { selected: ["a"], text: "" });
+		state.onAnswer("choice", { selected: ["b"], text: "" });
+		expect(api.saveDocumentDraft).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS);
+		expect(api.saveDocumentDraft).toHaveBeenCalledTimes(1);
+		expect(api.saveDocumentDraft.mock.calls[0]?.[1]["choice"]).toEqual({ selected: ["b"], text: "" });
+		expect(state.draftFailed()).toBe(false);
+	});
+
+	it("flags a draft that could not be saved", async () => {
+		await ready();
+		api.saveDocumentDraft.mockRejectedValue(new HttpErrorResponse({ status: 500 }));
+		state.onAnswer("choice", { selected: ["a"], text: "" });
+		await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS);
+		expect(state.draftFailed()).toBe(true);
+	});
+
+	describe("unsent answers", () => {
+		it("counts the complete answers that differ from the confirmed ones", async () => {
+			await ready(documentView({ answers: { choice: { selected: ["a"], text: "" } } }));
+			expect(state.unsent()).toEqual([]);
+			state.onAnswer("choice", { selected: ["b"], text: "" });
+			state.onAnswer("free", { selected: [], text: "  " });
+			expect(state.unsent().map((q) => q.id)).toEqual(["choice"]);
+		});
+
+		it("does not count an answer that goes back to the confirmed value", async () => {
+			await ready(documentView({ answers: { choice: { selected: ["a"], text: "" } } }));
+			state.onAnswer("choice", { selected: ["b"], text: "" });
+			state.onAnswer("choice", { selected: ["a"], text: "" });
+			expect(state.unsent()).toEqual([]);
+		});
+	});
+
+	describe("send", () => {
+		it("stores the draft, sends, reloads, and returns how many were confirmed", async () => {
+			await ready();
+			state.onAnswer("choice", { selected: ["a"], text: "" });
+			api.getDocument.mockResolvedValue(
+				documentView({ answers: { choice: { selected: ["a"], text: "" } }, updatedAt: 2 }),
+			);
+			expect(await state.send()).toBe(1);
+			expect(api.saveDocumentDraft.mock.invocationCallOrder[0]).toBeLessThan(
+				api.sendDocument.mock.invocationCallOrder[0] ?? 0,
+			);
+			expect(state.unsent()).toEqual([]);
+			expect(state.doc()?.answers["choice"]).toEqual({ selected: ["a"], text: "" });
+		});
+
+		it("shows the server's message and returns null on failure", async () => {
+			await ready();
+			api.sendDocument.mockRejectedValue(
+				new HttpErrorResponse({ status: 422, error: { error: "Invalid answers" } }),
+			);
+			expect(await state.send()).toBeNull();
+			expect(state.error()).toContain("Invalid answers");
+			expect(state.sending()).toBe(false);
+		});
+	});
+
+	describe("polling", () => {
+		it("flags an agent rewrite and keeps what the user typed", async () => {
+			await ready();
+			state.onAnswer("choice", { selected: ["b"], text: "" });
+			api.getDocument.mockResolvedValue(documentView({ revision: 1 }));
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.doc()?.revision).toBe(1);
+			expect(state.agentUpdated()).toBe(true);
+			expect(state.answers()["choice"]).toEqual({ selected: ["b"], text: "" });
+		});
+
+		it("drops the typed options that the agent removed", async () => {
+			await ready();
+			state.onAnswer("choice", { selected: ["b"], text: "" });
+			api.getDocument.mockResolvedValue(
+				documentView({ revision: 1, questions: [singleQuestion({ options: [{ id: "a", label: "A" }] })] }),
+			);
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.answers()["choice"]?.selected).toEqual([]);
+		});
+
+		it("does not flag its own draft saves as a change", async () => {
+			await ready();
+			api.getDocument.mockResolvedValue(
+				documentView({ draft: { choice: { selected: ["a"], text: "" } }, updatedAt: 9 }),
+			);
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.agentUpdated()).toBe(false);
+		});
+
+		it("picks up a reply of the agent in a thread", async () => {
+			await ready();
+			const reply = {
+				id: "c2",
+				sectionId: "storage",
+				quote: "SQLite",
+				prefix: "",
+				suffix: "",
+				text: "Because",
+				author: "agent" as const,
+				parentId: "c1",
+				mentionsAgent: false,
+				resolved: false,
+				createdAt: 2,
+			};
+			api.getDocument.mockResolvedValue(documentView({ comments: [reply] }));
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.doc()?.comments).toHaveLength(1);
+			expect(state.agentUpdated()).toBe(false);
+		});
+	});
+
+	it("closes and reopens, then reloads", async () => {
+		await ready();
+		api.getDocument.mockResolvedValue(documentView({ status: "closed" }));
+		await state.setClosed(true);
+		expect(api.closeDocument).toHaveBeenCalledWith("d1");
+		expect(state.closed()).toBe(true);
+		api.getDocument.mockResolvedValue(documentView({ status: "open" }));
+		await state.setClosed(false);
+		expect(api.reopenDocument).toHaveBeenCalledWith("d1");
+		expect(state.closed()).toBe(false);
+	});
+
+	it("adds a comment and resolves a thread", async () => {
+		await ready();
+		const comment = { sectionId: "storage", quote: "SQLite", prefix: "", suffix: "", text: "@agent hi" };
+		expect(await state.addComment(comment)).toBe(true);
+		expect(api.addComment).toHaveBeenCalledWith("d1", comment);
+		await state.setResolved("c1", true);
+		expect(api.setCommentResolved).toHaveBeenCalledWith("d1", "c1", true);
+	});
+});

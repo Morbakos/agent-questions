@@ -91,13 +91,16 @@ The call waits 45 seconds for your answers (`AQ_WAIT_SECONDS`), then returns `pe
 
 ## Features
 
-- Five MCP tools: `ask_user`, `get_answers`, `get_session`, `update_questions` (add or modify questions) and
-  `remove_questions` (destructive).
+- Five MCP tools for question sessions: `ask_user`, `get_answers`, `get_session`, `update_questions` (add or modify
+  questions) and `remove_questions` (destructive); eight more for documents (see [Documents](docs/guide/documents.md)).
 - Single-choice, multiple-choice and free-text questions, with markdown, code context, recommended options, an "Other"
   field and a note per selected option.
 - Drafts saved as you type; answers are stored even if the agent's call has timed out.
 - Idempotent resume: asking the same title and questions again finds the existing session.
 - History of past sessions, read-only.
+- **Documents**: a markdown text shared by the agent with its questions inside it, comments on passages (`@agent` to
+  notify it), answers you can change (the agent gets the before and after), and one "Send to agent" button. See
+  [Documents](docs/guide/documents.md).
 - One tab: the UI follows the agent without taking over a form you are filling in.
 - Two deployment profiles: `local` (no account) and `server` (accounts, invitations, API tokens, admin supervision).
 - Single process, SQLite storage, no native dependency. Runs on Node or Bun, and as a Docker image.

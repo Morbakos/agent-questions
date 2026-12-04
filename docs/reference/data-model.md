@@ -1,7 +1,7 @@
 # Data model reference
 
 All state lives in one SQLite database file, `agent-questions.sqlite`, inside `AQ_DATA_DIR` (default
-`~/.agent-questions`). The schema is created by `migration-001-initial.ts`; entities are in the `persistence/` folders
+`~/.agent-questions`). The schema is created by `migration-001-initial.ts` and `migration-002-documents.ts`; entities are in the `persistence/` folders
 of `packages/server/src/app/`. To back up or move the data, see [Backup and upgrade](../operations/backup-and-upgrade.md).
 
 ## Storage conventions
@@ -13,7 +13,7 @@ of `packages/server/src/app/`. To back up or move the data, see [Backup and upgr
   `wal_checkpoint(TRUNCATE)` on the file to flush a WAL left by an abrupt stop. The `-wal` and `-shm` files next to the
   database are normal while the server runs.
 - **Migrations** run at startup. A schema change is always a new migration; a published migration is never edited.
-  There is currently one: `Migration001Initial`.
+  There are currently two: `Migration001Initial` and `Migration002Documents`.
 - **Timestamps**: integers, milliseconds since the Unix epoch.
 - **JSON columns** (`questions`, `draft`, `answers`, `metadata`) are `TEXT` holding JSON.
 - **Secrets** (login sessions, invitations, API tokens) are stored only as SHA-256 hashes.
@@ -107,6 +107,61 @@ Personal tokens for MCP clients. A token has the form `aq_<id>_<secret>`.
 
 Index: `idx_api_tokens_user (user_id)`. At most 20 tokens per user.
 
+### `documents`
+
+One row per document shared by an agent (migration `Migration002Documents`). Same owner rule as `sessions`: every
+repository method takes the owner first.
+
+| Column          | Type    | Null | Default  | Meaning                                                                            |
+| --------------- | ------- | ---- | -------- | ---------------------------------------------------------------------------------- |
+| `id`            | TEXT    | no   |          | Primary key, the `document_id` (UI address `/d/<id>`).                             |
+| `owner_user_id` | TEXT    | no   |          | Owner. No foreign key, like `sessions`.                                            |
+| `title`         | TEXT    | no   |          | Title.                                                                             |
+| `sections`      | TEXT    | no   |          | JSON array of `{ id, title, markdown }`; the markdown holds the question markers.  |
+| `questions`     | TEXT    | no   |          | JSON array of questions.                                                           |
+| `answers`       | TEXT    | no   | `'{}'`   | JSON map of question id to the **confirmed** answer (cache of the latest value).   |
+| `draft`         | TEXT    | no   | `'{}'`   | JSON map of question id to the answer being typed.                                 |
+| `revision`      | INTEGER | no   | `0`      | Incremented by each rewrite of the text or questions by the agent.                 |
+| `status`        | TEXT    | no   | `'open'` | `open` or `closed` (`CHECK`), reversible.                                          |
+| `agent_cursor`  | INTEGER | no   | `0`      | Last event `seq` returned to the agent by `wait_for_changes`.                      |
+| `created_at`    | INTEGER | no   |          | Creation time.                                                                     |
+| `updated_at`    | INTEGER | no   |          | Last change.                                                                       |
+| `closed_at`     | INTEGER | yes  | `NULL`   | Set when closed, cleared when reopened.                                            |
+
+Indexes: `idx_documents_owner (owner_user_id, status, updated_at)`, `idx_documents_created (created_at)`,
+`idx_documents_closed (owner_user_id, closed_at) WHERE status = 'closed'`.
+
+### `document_comments`
+
+| Column           | Type    | Null | Meaning                                                                       |
+| ---------------- | ------- | ---- | ----------------------------------------------------------------------------- |
+| `id`             | TEXT    | no   | Primary key.                                                                  |
+| `document_id`    | TEXT    | no   | `REFERENCES documents(id) ON DELETE CASCADE`.                                 |
+| `section_id`     | TEXT    | no   | Section holding the passage when the comment was made.                        |
+| `quote`          | TEXT    | no   | The selected text.                                                            |
+| `prefix`, `suffix` | TEXT  | no   | Text just before and after the quote (default `''`): with `quote`, a W3C text quote. |
+| `text`           | TEXT    | no   | The comment (markdown).                                                       |
+| `author`         | TEXT    | no   | `user` or `agent` (`CHECK`).                                                  |
+| `parent_id`      | TEXT    | yes  | Root comment of the thread, for an agent's reply (`ON DELETE CASCADE`).       |
+| `mentions_agent` | INTEGER | no   | `1` if the text mentions `@agent`.                                            |
+| `resolved`       | INTEGER | no   | `0` or `1`, kept on the root comment.                                         |
+| `created_at`     | INTEGER | no   | Creation time.                                                                |
+
+Index: `idx_document_comments_document (document_id, created_at)`.
+
+### `document_events`
+
+Append-only log: what can wake the agent **and** the permanent history of the answers. Never purged; it goes away only
+with its document. Primary key `(document_id, seq)`, `seq` increasing from 1 per document.
+
+| Column        | Type    | Meaning                                                                               |
+| ------------- | ------- | ------------------------------------------------------------------------------------- |
+| `document_id` | TEXT    | `REFERENCES documents(id) ON DELETE CASCADE`.                                         |
+| `seq`         | INTEGER | Position in the log of this document.                                                 |
+| `type`        | TEXT    | `answered`, `answer_changed`, `mention`, `closed`, `reopened` (`CHECK`).              |
+| `payload`     | TEXT    | JSON: `{ questionId, after }`, `{ questionId, before, after }`, `{ commentId }` or `{}`. |
+| `created_at`  | INTEGER | Creation time.                                                                        |
+
 ## Relationships
 
 ```
@@ -114,6 +169,9 @@ users 1 ──< auth_sessions     (cascade)
 users 1 ──< invitations       (cascade)
 users 1 ──< api_tokens        (cascade)
 users 1 ··< sessions          (by owner_user_id, no foreign key; "local" in the local profile)
+users 1 ··< documents         (by owner_user_id, no foreign key)
+documents 1 ──< document_comments (cascade; a reply points to its root by parent_id)
+documents 1 ──< document_events   (cascade)
 ```
 
 The question `id` and option `id` values live only inside the JSON of `questions`, `draft` and `answers`; they are not
