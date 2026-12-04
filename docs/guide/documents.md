@@ -12,8 +12,8 @@ in one place, so the same question is not asked twice with contradictory answers
 2. The page `/d/<document_id>` opens (or the agent gives you the address, depending on `AQ_NO_OPEN`).
 3. You read, answer the questions where they appear, and comment on passages.
 4. You press **Send to agent**: every answer that is complete and different from the last confirmed one is sent at once.
-5. The agent listens with `wait_for_changes`, and can rewrite sections with `update_document`. The page picks the changes
-   up within a few seconds.
+5. The agent listens with `wait_for_changes`, and can rewrite sections with `update_document`. Within a few seconds the page
+   offers a **Reload** button for the new version. It is never swapped under your eyes; your typed answers are kept.
 
 ## Answering
 
@@ -22,6 +22,12 @@ in one place, so the same question is not asked twice with contradictory answers
 - You can **change an answer later**: edit it and send again. The agent is told which question changed, with the value
   **before and after**, not only the new value.
 - Every confirmed value is kept in a permanent history; the agent can read it with `get_document(include_history)`.
+
+## Finding your way
+
+The side column lists **every question** of the document, in reading order, with where it stands (to answer, not sent
+yet, answered). A question the agent added while you were reading is marked **New**, in the list and in the text, until
+you open it from the list or answer it. Click an entry to jump to the question.
 
 ## Commenting
 

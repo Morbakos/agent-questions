@@ -29,6 +29,7 @@ import { AnsweredQuestionComponent } from "../../shared/answered-question/answer
 import { MarkdownPipe } from "../../shared/markdown.pipe";
 import { QuestionComponent } from "../session/question/question";
 import { CommentsComponent } from "./comments/comments";
+import { type QuestionEntry, QuestionsListComponent } from "./questions-list/questions-list";
 import { DocumentState } from "./document-state";
 import { type QuoteSelector, describeQuote, findQuote, scopeOf } from "./quote";
 
@@ -60,6 +61,7 @@ interface Draft {
 		MatInputModule,
 		MatProgressBarModule,
 		QuestionComponent,
+		QuestionsListComponent,
 		RouterLink,
 	],
 	providers: [DocumentState],
@@ -94,6 +96,17 @@ export class DocumentComponent implements OnInit {
 	private readonly questionById = computed(
 		() => new Map((this.state.doc()?.questions ?? []).map((q) => [q.id, q] as const)),
 	);
+
+	/** Every question in reading order, with its status, for the list in the side column. */
+	protected readonly entries = computed<QuestionEntry[]>(() => {
+		const questions = this.state.doc()?.questions ?? [];
+		return questions.map((question) => {
+			const first = (question.header ?? question.prompt).split("\n")[0] ?? "";
+			const label = first.replace(/[#*_`>]/g, "").trim() || question.id;
+			const status = this.state.fresh().has(question.id) ? "new" : (this.sendState(question) ?? "todo");
+			return { id: question.id, label, status };
+		});
+	});
 
 	private annotator: TextAnnotator | null = null;
 
@@ -132,6 +145,17 @@ export class DocumentComponent implements OnInit {
 			return "unsent";
 		}
 		return confirmed && typed && sameAnswer(typed, confirmed) ? "sent" : null;
+	}
+
+	/** Brings a question into view and flags it as seen. */
+	protected goTo(id: string) {
+		this.root()
+			?.nativeElement.querySelector(`[data-question="${CSS.escape(id)}"]`)
+			?.scrollIntoView({
+				behavior: "smooth",
+				block: "center",
+			});
+		this.state.seen(id);
 	}
 
 	private chunks(): HTMLElement[] {

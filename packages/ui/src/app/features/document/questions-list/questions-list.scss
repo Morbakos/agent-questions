@@ -1,0 +1,22 @@
+:host {
+	display: block;
+	margin-bottom: 1.5rem;
+}
+
+.title {
+	font-size: 0.95rem;
+	margin: 0 0 0.5rem;
+}
+
+.status-new {
+	--mat-list-list-item-supporting-text-color: var(--mat-sys-primary);
+	font-weight: 500;
+}
+
+.status-unsent {
+	--mat-list-list-item-supporting-text-color: var(--mat-sys-tertiary);
+}
+
+.status-sent {
+	opacity: 0.7;
+}

@@ -1,0 +1,13 @@
+<h2 class="title">Questions ({{ entries().length }})</h2>
+<mat-action-list>
+	@for (entry of entries(); track entry.id) {
+		<button
+			mat-list-item
+			type="button"
+			[class]="'status-' + entry.status"
+			(click)="go.emit(entry.id)">
+			<span matListItemTitle>{{ entry.label }}</span>
+			<span matListItemLine>{{ statusLabel(entry.status) }}</span>
+		</button>
+	}
+</mat-action-list>

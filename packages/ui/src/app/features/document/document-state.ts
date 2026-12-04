@@ -43,8 +43,13 @@ export class DocumentState {
 	readonly sending = signal(false);
 	/** User-facing message of the last failed action; reset by the next attempt. */
 	readonly error = signal<string | null>(null);
-	/** True once the agent rewrote the document while the page was open. */
-	readonly agentUpdated = signal(false);
+	/**
+	 * A newer version of the text, published by the agent while the page was open. It is offered, not applied: swapping
+	 * the text under the reader would move what they are looking at (and the comment they may be writing).
+	 */
+	readonly available = signal<DocumentView | null>(null);
+	/** Questions the agent added while the page was open, until the user opens or answers them. */
+	readonly fresh = signal<ReadonlySet<string>>(new Set());
 	readonly closed = computed(() => this.doc()?.status === "closed");
 
 	/** Questions whose typed answer is complete and differs from the confirmed one: what "Send to agent" will confirm. */
@@ -124,8 +129,36 @@ export class DocumentState {
 			return;
 		}
 		if (current && next.revision !== current.revision) {
-			this.agentUpdated.set(true);
+			// Everything but the text follows (answers, comments, closing); the text waits for the user's go-ahead.
+			const { sections, questions, revision } = current;
+			const merged = { ...next, sections, questions, revision };
+			const unchanged = this.available()?.revision === next.revision && key(merged) === key(current);
+			this.available.set(next);
+			if (!unchanged) {
+				this.doc.set(merged);
+			}
+			return;
 		}
+		this.available.set(null);
+		this.doc.set(next);
+		this.answers.update((local) => this.initial(next, local));
+	}
+
+	/** Shows the version the agent published, flagging the questions it added. */
+	applyAvailable(): void {
+		const next = this.available();
+		const current = this.doc();
+		if (!next) {
+			return;
+		}
+		if (current) {
+			const known = new Set(current.questions.map(({ id }) => id));
+			const added = next.questions.map(({ id }) => id).filter((id) => !known.has(id));
+			if (added.length > 0) {
+				this.fresh.update((ids) => new Set([...ids, ...added]));
+			}
+		}
+		this.available.set(null);
 		this.doc.set(next);
 		this.answers.update((local) => this.initial(next, local));
 	}
@@ -134,7 +167,15 @@ export class DocumentState {
 		return this.answers()[q.id] ?? emptyAnswer();
 	}
 
+	/** The user has seen this question: it is no longer flagged as new. */
+	seen(questionId: string): void {
+		if (this.fresh().has(questionId)) {
+			this.fresh.update((ids) => new Set([...ids].filter((id) => id !== questionId)));
+		}
+	}
+
 	onAnswer(questionId: string, answer: Answer): void {
+		this.seen(questionId);
 		this.answers.update((cur) => ({ ...cur, [questionId]: answer }));
 		this.dirty = true;
 		clearTimeout(this.saveTimer);

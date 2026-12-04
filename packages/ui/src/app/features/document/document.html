@@ -59,16 +59,16 @@
 							continue.
 						</p>
 					}
-					@if (state.agentUpdated()) {
+					@if (state.available()) {
 						<p
 							class="banner"
 							role="status">
-							The agent updated this document while you were reading.
+							The agent published a new version of this document.
 							<button
 								mat-button
 								type="button"
-								(click)="state.agentUpdated.set(false)">
-								Dismiss
+								(click)="state.applyAvailable()">
+								Reload
 							</button>
 						</p>
 					}
@@ -94,7 +94,10 @@
 									} @else {
 										@let q = question(block.id);
 										@if (q) {
-											<div class="not-annotatable question-block">
+											<div
+												class="not-annotatable question-block"
+												[class.fresh]="state.fresh().has(q.id)"
+												[attr.data-question]="q.id">
 												@if (state.closed()) {
 													<app-answered-question
 														[question]="q"
@@ -146,6 +149,9 @@
 				</main>
 
 				<aside class="side">
+					<app-questions-list
+						[entries]="entries()"
+						(go)="goTo($event)" />
 					<app-comments
 						[comments]="doc.comments"
 						[outdated]="outdated()"

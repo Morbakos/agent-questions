@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
-import { type ApiMock, apiMock, documentView, singleQuestion } from "../../../testing/fixtures";
+import { type ApiMock, apiMock, documentView, singleQuestion, textQuestion } from "../../../testing/fixtures";
 import { ApiService } from "../../core/api";
 import { DRAFT_DELAY_MS, POLL_MS } from "../session/session-state";
 import { DocumentState } from "./document-state";
@@ -105,14 +105,29 @@ describe("DocumentState", () => {
 	});
 
 	describe("polling", () => {
-		it("flags an agent rewrite and keeps what the user typed", async () => {
+		it("offers an agent rewrite instead of applying it, and keeps what the user typed", async () => {
 			await ready();
 			state.onAnswer("choice", { selected: ["b"], text: "" });
-			api.getDocument.mockResolvedValue(documentView({ revision: 1 }));
+			api.getDocument.mockResolvedValue(documentView({ revision: 1, title: "x" }));
 			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.doc()?.revision).toBe(0);
+			expect(state.available()?.revision).toBe(1);
+			state.applyAvailable();
 			expect(state.doc()?.revision).toBe(1);
-			expect(state.agentUpdated()).toBe(true);
+			expect(state.available()).toBeNull();
 			expect(state.answers()["choice"]).toEqual({ selected: ["b"], text: "" });
+		});
+
+		it("keeps the text on screen while a new version waits, but follows the comments", async () => {
+			await ready();
+			const sections = [
+				{ id: "storage", title: "Storage", markdown: "# Storage\n\nRewritten.\n<!-- question: choice -->" },
+			];
+			api.getDocument.mockResolvedValue(documentView({ revision: 1, sections, status: "closed" }));
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.doc()?.sections).toHaveLength(2);
+			expect(state.closed()).toBe(true);
+			expect(state.available()?.sections).toEqual(sections);
 		});
 
 		it("drops the typed options that the agent removed", async () => {
@@ -122,6 +137,7 @@ describe("DocumentState", () => {
 				documentView({ revision: 1, questions: [singleQuestion({ options: [{ id: "a", label: "A" }] })] }),
 			);
 			await vi.advanceTimersByTimeAsync(POLL_MS);
+			state.applyAvailable();
 			expect(state.answers()["choice"]?.selected).toEqual([]);
 		});
 
@@ -131,7 +147,34 @@ describe("DocumentState", () => {
 				documentView({ draft: { choice: { selected: ["a"], text: "" } }, updatedAt: 9 }),
 			);
 			await vi.advanceTimersByTimeAsync(POLL_MS);
-			expect(state.agentUpdated()).toBe(false);
+			expect(state.available()).toBeNull();
+		});
+
+		it("flags the questions the agent added until the user answers or opens them", async () => {
+			await ready();
+			api.getDocument.mockResolvedValue(
+				documentView({
+					revision: 1,
+					questions: [
+						singleQuestion(),
+						textQuestion(),
+						singleQuestion({ id: "n1" }),
+						singleQuestion({ id: "n2" }),
+					],
+				}),
+			);
+			await vi.advanceTimersByTimeAsync(POLL_MS);
+			expect(state.fresh().size).toBe(0);
+			state.applyAvailable();
+			expect([...state.fresh()]).toEqual(["n1", "n2"]);
+			state.onAnswer("n1", { selected: ["a"], text: "" });
+			state.seen("n2");
+			expect(state.fresh().size).toBe(0);
+		});
+
+		it("does not flag the questions of the first load", async () => {
+			await ready();
+			expect(state.fresh().size).toBe(0);
 		});
 
 		it("picks up a reply of the agent in a thread", async () => {
@@ -152,7 +195,7 @@ describe("DocumentState", () => {
 			api.getDocument.mockResolvedValue(documentView({ comments: [reply] }));
 			await vi.advanceTimersByTimeAsync(POLL_MS);
 			expect(state.doc()?.comments).toHaveLength(1);
-			expect(state.agentUpdated()).toBe(false);
+			expect(state.available()).toBeNull();
 		});
 	});
 

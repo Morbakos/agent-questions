@@ -47,6 +47,11 @@
 	margin: 1.25rem 0;
 }
 
+.question-block.fresh {
+	border-left: 3px solid var(--mat-sys-primary);
+	padding-left: 0.75rem;
+}
+
 .send-state {
 	margin: -0.75rem 0 0.5rem 1.5rem;
 	font-size: 0.8rem;

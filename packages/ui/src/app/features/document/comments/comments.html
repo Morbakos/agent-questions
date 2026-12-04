@@ -1,8 +1,8 @@
 <h2 class="title">Comments ({{ threads().length }})</h2>
 @if (threads().length === 0) {
 	<p class="muted">
-		Select a passage of the text to comment on it. Mention <code>&#64;agent</code> to notify the agent right away;
-		otherwise it only sees the comment when you tell it to.
+		Highlight a passage of the text to comment on it. Mention <code>&#64;agent</code> to notify the agent right
+		away; otherwise it only sees the comment when you tell it to.
 	</p>
 }
 @for (thread of threads(); track thread.root.id) {
