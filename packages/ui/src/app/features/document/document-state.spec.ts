@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
+import { Title } from "@angular/platform-browser";
 import { type ApiMock, apiMock, documentView, singleQuestion, textQuestion } from "../../../testing/fixtures";
 import { ApiService } from "../../core/api";
 import { DRAFT_DELAY_MS, POLL_MS } from "../session/session-state";
@@ -23,10 +24,29 @@ describe("DocumentState", () => {
 		await state.init(view.id);
 	};
 
+	it("shows the document title in the browser tab, and a placeholder while loading", async () => {
+		const title = TestBed.inject(Title);
+		TestBed.tick();
+		expect(title.getTitle()).toBe("Loading…");
+		await ready(documentView({ title: "Storage design" }));
+		TestBed.tick();
+		expect(title.getTitle()).toBe("Storage design");
+	});
+
+	it("follows a title the agent changed, even before the new text is reloaded", async () => {
+		await ready();
+		api.getDocument.mockResolvedValue(documentView({ revision: 1, title: "Renamed" }));
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		TestBed.tick();
+		expect(TestBed.inject(Title).getTitle()).toBe("Renamed");
+	});
+
 	it("is missing when the document cannot be loaded", async () => {
 		api.getDocument.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
 		await state.init("x");
 		expect(state.state()).toBe("missing");
+		TestBed.tick();
+		expect(TestBed.inject(Title).getTitle()).toBe("Document not found");
 	});
 
 	it("starts each question from the draft, else the confirmed answer, else empty", async () => {

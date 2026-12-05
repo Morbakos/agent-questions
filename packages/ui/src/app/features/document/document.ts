@@ -21,7 +21,9 @@ import { MatChipsModule } from "@angular/material/chips";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatListModule } from "@angular/material/list";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { MatTabsModule } from "@angular/material/tabs";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { type TextAnnotation, type TextAnnotator, createTextAnnotator } from "@recogito/text-annotator";
 import { type Answer, type Question, parseBlocks, sameAnswer } from "@agent-questions/shared";
@@ -62,7 +64,9 @@ interface Draft {
 		MatChipsModule,
 		MatFormFieldModule,
 		MatInputModule,
+		MatListModule,
 		MatProgressBarModule,
+		MatTabsModule,
 		QuestionComponent,
 		QuestionsListComponent,
 		RouterLink,
@@ -111,6 +115,16 @@ export class DocumentComponent implements OnInit {
 		});
 	});
 
+	/** Tab of the side column: 0 lists the questions, 1 the comments. */
+	protected readonly sideTab = signal(0);
+	protected readonly commentCount = computed(
+		() => (this.state.doc()?.comments ?? []).filter(({ parentId }) => parentId === null).length,
+	);
+
+	/** Headings of the rendered text, for the outline tab (read from the DOM, so it always matches what is on screen). */
+	protected readonly outline = signal<{ level: number; text: string }[]>([]);
+	private headings: HTMLElement[] = [];
+
 	private annotator: TextAnnotator | null = null;
 
 	constructor() {
@@ -124,7 +138,13 @@ export class DocumentComponent implements OnInit {
 		// Any change of the rendered text or of the comments re-anchors them once Angular has patched the DOM.
 		effect(() => {
 			this.state.doc();
-			afterNextRender(() => this.sync(), { injector: this.injector });
+			afterNextRender(
+				() => {
+					this.sync();
+					this.readOutline();
+				},
+				{ injector: this.injector },
+			);
 		});
 	}
 
@@ -148,6 +168,22 @@ export class DocumentComponent implements OnInit {
 			return "unsent";
 		}
 		return confirmed && typed && sameAnswer(typed, confirmed) ? "sent" : null;
+	}
+
+	private readOutline() {
+		this.headings = Array.from(
+			this.root()?.nativeElement.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6") ?? [],
+		);
+		this.outline.set(
+			this.headings.map((heading) => ({
+				level: Number(heading.tagName.slice(1)),
+				text: heading.textContent?.trim() ?? "",
+			})),
+		);
+	}
+
+	protected goToHeading(index: number) {
+		this.headings[index]?.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
 	/** Brings a question into view and flags it as seen. */
@@ -292,6 +328,7 @@ export class DocumentComponent implements OnInit {
 		if (ok) {
 			this.annotator?.removeAnnotation(draft.annotationId);
 			this.draft.set(null);
+			this.sideTab.set(1);
 		}
 	}
 

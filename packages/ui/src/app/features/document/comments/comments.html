@@ -1,4 +1,3 @@
-<h2 class="title">Comments ({{ threads().length }})</h2>
 @if (threads().length === 0) {
 	<p class="muted">
 		Highlight a passage of the text to comment on it. Mention <code>&#64;agent</code> to notify the agent right
@@ -27,13 +26,13 @@
 					[innerHTML]="comment.text | markdown"></div>
 			</div>
 		}
-		@if (!disabled()) {
-			<button
-				mat-button
-				type="button"
-				(click)="resolve.emit({ id: thread.root.id, resolved: !thread.root.resolved })">
-				{{ thread.root.resolved ? "Reopen" : "Resolve" }}
-			</button>
-		}
+		<button
+			mat-button
+			type="button"
+			[disabled]="disabled()"
+			[title]="disabled() ? 'Reopen the document first' : ''"
+			(click)="resolve.emit({ id: thread.root.id, resolved: !thread.root.resolved })">
+			{{ thread.root.resolved ? "Reopen" : "Resolve" }}
+		</button>
 	</article>
 }

@@ -14,6 +14,7 @@ import { ApiService } from "../../core/api";
 import { errorMessage } from "../../core/errors";
 import { LiveService } from "../../core/live";
 import { DRAFT_DELAY_MS, POLL_MS } from "../session/session-state";
+import { Title } from "@angular/platform-browser";
 
 export type DocumentViewState = "loading" | "missing" | "ready";
 
@@ -52,6 +53,8 @@ export class DocumentState {
 	readonly fresh = signal<ReadonlySet<string>>(new Set());
 	readonly closed = computed(() => this.doc()?.status === "closed");
 
+	private readonly titleService = inject(Title);
+
 	/** Questions whose typed answer is complete and differs from the confirmed one: what "Send to agent" will confirm. */
 	readonly unsent = computed(() => {
 		const doc = this.doc();
@@ -71,6 +74,23 @@ export class DocumentState {
 			clearTimeout(this.saveTimer);
 			if (this.dirty) {
 				void this.saveDraft();
+			}
+		});
+
+		effect(() => {
+			switch (this.state()) {
+				case "loading":
+					this.titleService.setTitle("Loading…");
+					break;
+				case "missing":
+					this.titleService.setTitle("Document not found");
+					break;
+				case "ready":
+					this.titleService.setTitle(this.doc()?.title ?? "Document");
+					break;
+				default:
+					this.titleService.setTitle("Document");
+					break;
 			}
 		});
 	}

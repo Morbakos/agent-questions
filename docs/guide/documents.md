@@ -25,9 +25,14 @@ in one place, so the same question is not asked twice with contradictory answers
 
 ## Finding your way
 
-The side column lists **every question** of the document, in reading order, with where it stands (to answer, not sent
-yet, answered). A question the agent added while you were reading is marked **New**, in the list and in the text, until
-you open it from the list or answer it. Click an entry to jump to the question.
+The side column has three tabs. **Questions** lists every question of the document, in reading order, with where it
+stands (to answer, not sent yet, answered). A question the agent added while you were reading is marked **New**, in the
+list and in the text, until you open it from the list or answer it. **Comments** holds the threads (resolved ones can be
+reopened while the document is open). **Outline** is the plan of the document, built from its headings. Click an entry
+to jump to it.
+
+The browser tab carries the title of the document, so several documents open in different tabs stay easy to tell
+apart. If the agent renames the document, the tab follows.
 
 ## Commenting
 

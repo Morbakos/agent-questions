@@ -149,14 +149,37 @@
 				</main>
 
 				<aside class="side">
-					<app-questions-list
-						[entries]="entries()"
-						(go)="goTo($event)" />
-					<app-comments
-						[comments]="doc.comments"
-						[outdated]="outdated()"
-						[disabled]="state.closed()"
-						(resolve)="state.setResolved($event.id, $event.resolved)" />
+					<mat-tab-group
+						mat-stretch-tabs="true"
+						animationDuration="0ms"
+						[selectedIndex]="sideTab()"
+						(selectedIndexChange)="sideTab.set($event)">
+						<mat-tab [label]="'Questions (' + entries().length + ')'">
+							<app-questions-list
+								[entries]="entries()"
+								(go)="goTo($event)" />
+						</mat-tab>
+						<mat-tab [label]="'Comments (' + commentCount() + ')'">
+							<app-comments
+								[comments]="doc.comments"
+								[outdated]="outdated()"
+								[disabled]="state.closed()"
+								(resolve)="state.setResolved($event.id, $event.resolved)" />
+						</mat-tab>
+						<mat-tab label="Outline">
+							<mat-action-list class="outline">
+								@for (item of outline(); track $index) {
+									<button
+										mat-list-item
+										type="button"
+										[style.padding-left.rem]="1 + (item.level - 1) * 0.9"
+										(click)="goToHeading($index)">
+										{{ item.text }}
+									</button>
+								}
+							</mat-action-list>
+						</mat-tab>
+					</mat-tab-group>
 				</aside>
 
 				@if (picked(); as p) {
