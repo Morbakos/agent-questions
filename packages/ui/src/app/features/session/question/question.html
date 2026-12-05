@@ -1,0 +1,127 @@
+<section
+	class="q"
+	[id]="'q-' + question().id">
+	@if (question().header) {
+		<h2 class="q-head">{{ question().header }}</h2>
+	}
+	@if (!required()) {
+		<p class="muted small">(optional)</p>
+	}
+	<div
+		class="md q-prompt"
+		[id]="'q-' + question().id + '-prompt'"
+		[innerHTML]="question().prompt | markdown"></div>
+
+	@if (question().context_markdown) {
+		<mat-expansion-panel
+			class="q-context mat-elevation-z0"
+			[expanded]="true">
+			<mat-expansion-panel-header>
+				<mat-panel-title>Context</mat-panel-title>
+			</mat-expansion-panel-header>
+			<div
+				class="md"
+				[innerHTML]="question().context_markdown | markdown"></div>
+		</mat-expansion-panel>
+	}
+
+	@if (question().type === "text") {
+		<app-markdown-field
+			[rows]="4"
+			[ariaLabelledby]="'q-' + question().id + '-prompt'"
+			[ariaRequired]="required()"
+			[placeholder]="question().placeholder || ''"
+			[value]="answer().text"
+			(changed)="setText($event)" />
+	} @else {
+		<div
+			class="opts"
+			role="group"
+			[attr.aria-labelledby]="'q-' + question().id + '-prompt'"
+			[attr.aria-required]="required()">
+			<ng-template
+				#optionBody
+				let-o>
+				<span class="opt-body">
+					<span class="opt-label">
+						{{ o.label }}
+						@if (o.recommended) {
+							<mat-chip-set class="badge-set">
+								<mat-chip
+									class="badge"
+									disableRipple
+									>Recommended</mat-chip
+								>
+							</mat-chip-set>
+						}
+					</span>
+					@if (o.description) {
+						<div
+							class="md opt-desc"
+							[innerHTML]="o.description | markdown"></div>
+					}
+				</span>
+			</ng-template>
+			<ng-template
+				#optionNote
+				let-o>
+				@if (allowNotes() && isOn(o.id)) {
+					<div class="opt-note">
+						@if (noteOpen(o.id)) {
+							<app-markdown-field
+								[rows]="2"
+								placeholder="Note (optional)…"
+								[ariaLabel]="'Note on ' + o.label"
+								[value]="noteOf(o.id)"
+								(changed)="setNote(o.id, $event)" />
+						} @else {
+							<button
+								mat-button
+								type="button"
+								aria-expanded="false"
+								(click)="openNote(o.id)">
+								+ Add a note
+							</button>
+						}
+					</div>
+				}
+			</ng-template>
+
+			@if (question().type === "multi") {
+				@for (o of question().options ?? []; track o.id) {
+					<mat-checkbox
+						class="opt"
+						[class.on]="isOn(o.id)"
+						[name]="question().id"
+						[checked]="isOn(o.id)"
+						(change)="toggle(o.id)">
+						<ng-container *ngTemplateOutlet="optionBody; context: { $implicit: o }" />
+					</mat-checkbox>
+					<ng-container *ngTemplateOutlet="optionNote; context: { $implicit: o }" />
+				}
+			} @else {
+				<mat-radio-group [name]="question().id">
+					@for (o of question().options ?? []; track o.id) {
+						<mat-radio-button
+							class="opt"
+							[class.on]="isOn(o.id)"
+							[value]="o.id"
+							[checked]="isOn(o.id)"
+							(change)="toggle(o.id)">
+							<ng-container *ngTemplateOutlet="optionBody; context: { $implicit: o }" />
+						</mat-radio-button>
+						<ng-container *ngTemplateOutlet="optionNote; context: { $implicit: o }" />
+					}
+				</mat-radio-group>
+			}
+			@if (allowOther()) {
+				<app-markdown-field
+					class="other"
+					label="Other"
+					placeholder="Please specify…"
+					[value]="answer().text"
+					(changed)="setOther($event)" />
+			}
+		</div>
+	}
+</section>

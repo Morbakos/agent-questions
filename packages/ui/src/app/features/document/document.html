@@ -1,0 +1,244 @@
+@switch (state.state()) {
+	@case ("loading") {
+		<main class="page narrow">
+			<p
+				class="muted"
+				role="status">
+				Loading…
+			</p>
+			<mat-progress-bar mode="indeterminate" />
+		</main>
+	}
+	@case ("missing") {
+		<main class="page narrow">
+			<h1>Document not found</h1>
+			<p class="muted">It may belong to another account, or no longer exist.</p>
+			<a
+				mat-button
+				routerLink="/"
+				>Back to the list</a
+			>
+		</main>
+	}
+	@default {
+		@let doc = state.doc();
+		@if (doc) {
+			<div
+				#layout
+				class="layout">
+				<main class="main">
+					<header class="head">
+						<h1>{{ doc.title }}</h1>
+						<div class="tools">
+							<button
+								mat-stroked-button
+								type="button"
+								(click)="copy()">
+								Copy markdown
+							</button>
+							<a
+								mat-stroked-button
+								download="document.md"
+								[href]="'/api/documents/' + doc.id + '/export.md'"
+								>Download</a
+							>
+							<button
+								mat-stroked-button
+								type="button"
+								(click)="state.setClosed(!state.closed())">
+								{{ state.closed() ? "Reopen" : "Close document" }}
+							</button>
+						</div>
+					</header>
+
+					@if (state.closed()) {
+						<p
+							class="banner"
+							role="status">
+							This document is closed: answers, comments and agent edits are paused. Reopen it to
+							continue.
+						</p>
+					}
+					@if (state.available()) {
+						<p
+							class="banner"
+							role="status">
+							The agent published a new version of this document.
+							<button
+								mat-button
+								type="button"
+								(click)="state.applyAvailable()">
+								Reload
+							</button>
+						</p>
+					}
+					@if (state.error()) {
+						<p
+							class="error"
+							role="alert">
+							{{ state.error() }}
+						</p>
+					}
+
+					<div
+						#root
+						class="doc">
+						@for (section of sections(); track section.id) {
+							<section [attr.data-section]="section.id">
+								@for (block of section.blocks; track $index) {
+									@if (block.type === "markdown") {
+										<div
+											class="md chunk"
+											[attr.data-section]="section.id"
+											[innerHTML]="block.markdown | markdown"></div>
+									} @else {
+										@let q = question(block.id);
+										@if (q) {
+											<div
+												class="not-annotatable question-block"
+												[class.fresh]="state.fresh().has(q.id)"
+												[attr.data-question]="q.id">
+												@if (state.closed()) {
+													<app-answered-question
+														[question]="q"
+														[answer]="doc.answers[q.id]"
+														[showAnswer]="!!doc.answers[q.id]" />
+												} @else {
+													<app-question
+														[question]="q"
+														[answer]="state.answerFor(q)"
+														(changed)="state.onAnswer(q.id, $event)" />
+													@switch (sendState(q)) {
+														@case ("unsent") {
+															<p class="send-state unsent">Not sent to the agent yet</p>
+														}
+														@case ("sent") {
+															<p class="send-state">Sent to the agent</p>
+														}
+													}
+												}
+											</div>
+										}
+									}
+								}
+							</section>
+						}
+					</div>
+
+					@if (!state.closed()) {
+						<footer class="send-bar">
+							<span class="muted">
+								@if (state.draftFailed()) {
+									Draft not saved.
+								} @else if (state.unsent().length > 0) {
+									{{ state.unsent().length }}
+									{{ state.unsent().length === 1 ? "answer" : "answers" }} not sent yet.
+								} @else {
+									Nothing to send.
+								}
+							</span>
+							<button
+								mat-flat-button
+								type="button"
+								[disabled]="state.unsent().length === 0 || state.sending()"
+								(click)="send()">
+								Send to agent
+							</button>
+						</footer>
+					}
+				</main>
+
+				<aside class="side">
+					<mat-tab-group
+						mat-stretch-tabs="true"
+						animationDuration="0ms"
+						[selectedIndex]="sideTab()"
+						(selectedIndexChange)="sideTab.set($event)">
+						<mat-tab [label]="'Questions (' + entries().length + ')'">
+							<app-questions-list
+								[entries]="entries()"
+								(go)="goTo($event)" />
+						</mat-tab>
+						<mat-tab [label]="'Comments (' + commentCount() + ')'">
+							<app-comments
+								[comments]="doc.comments"
+								[outdated]="outdated()"
+								[disabled]="state.closed()"
+								(resolve)="state.setResolved($event.id, $event.resolved)" />
+						</mat-tab>
+						<mat-tab label="Outline">
+							<mat-action-list class="outline">
+								@for (item of outline(); track $index) {
+									<button
+										mat-list-item
+										type="button"
+										[style.padding-left.rem]="1 + (item.level - 1) * 0.9"
+										(click)="goToHeading($index)">
+										{{ item.text }}
+									</button>
+								}
+							</mat-action-list>
+						</mat-tab>
+					</mat-tab-group>
+				</aside>
+
+				@if (picked(); as p) {
+					<button
+						mat-mini-fab
+						class="pick"
+						type="button"
+						aria-label="Comment on the selected text"
+						title="Comment"
+						[style.left.px]="p.buttonX"
+						[style.top.px]="p.buttonY"
+						(mousedown)="$event.preventDefault()"
+						(click)="comment()">
+						<svg
+							viewBox="0 0 24 24"
+							width="24"
+							height="24"
+							fill="currentColor"
+							aria-hidden="true">
+							<path
+								d="M22 4c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4zm-2 13.17L18.83 16H4V4h16v13.17zM13 5h-2v2H9v2h2v2h2V9h2V7h-2z" />
+						</svg>
+					</button>
+				}
+
+				@if (draft(); as d) {
+					<mat-card
+						class="popover"
+						[style.left.px]="d.x"
+						[style.top.px]="d.y">
+						<mat-card-content>
+							<blockquote class="popover-quote">{{ d.quote.exact }}</blockquote>
+							<mat-form-field appearance="outline">
+								<mat-label>Comment (mention &#64;agent to notify it)</mat-label>
+								<textarea
+									matInput
+									rows="3"
+									[ngModel]="draftText()"
+									(ngModelChange)="draftText.set($event)"></textarea>
+							</mat-form-field>
+						</mat-card-content>
+						<mat-card-actions align="end">
+							<button
+								mat-button
+								type="button"
+								(click)="cancelComment()">
+								Cancel
+							</button>
+							<button
+								mat-flat-button
+								type="button"
+								[disabled]="commenting() || draftText().trim() === ''"
+								(click)="saveComment()">
+								Comment
+							</button>
+						</mat-card-actions>
+					</mat-card>
+				}
+			</div>
+		}
+	}
+}

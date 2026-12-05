@@ -1,0 +1,35 @@
+@if (session.session(); as sessionView) {
+	<nav
+		class="outline"
+		aria-label="Question outline">
+		<p class="progress">{{ session.doneCount() }} of {{ sessionView.questions.length }} answered</p>
+		<mat-progress-bar
+			mode="determinate"
+			aria-label="Answered questions"
+			[value]="percent()" />
+		<mat-action-list>
+			@for (q of sessionView.questions; track q.id; let i = $index) {
+				<button
+					mat-list-item
+					type="button"
+					class="outline-link"
+					[class.done]="session.done(q)"
+					(click)="scrollTo(q.id)">
+					<span
+						matListItemTitle
+						class="outline-title">
+						<span
+							class="idx"
+							aria-hidden="true"
+							>{{ session.done(q) ? "✓" : i + 1 }}</span
+						>
+						{{ q.header || q.id }}
+						@if (session.done(q)) {
+							<span class="visually-hidden">(answered)</span>
+						}
+					</span>
+				</button>
+			}
+		</mat-action-list>
+	</nav>
+}

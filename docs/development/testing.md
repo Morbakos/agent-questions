@@ -43,7 +43,7 @@ Files: `packages/server/test/*.e2e-spec.ts`, run by `vitest.config.e2e.ts` (20 s
 | `hardening.e2e-spec.ts`              | Security headers, CORS, JSON 404s, logs                                                 |
 | `mcp.e2e-spec.ts`                    | The three tools through an in-memory MCP client (no network)                            |
 | `mcp-descriptions.e2e-spec.ts`       | Tool descriptions follow the configuration                                              |
-| `mcp-nonblocking.e2e-spec.ts`        | Default `wait_seconds` of 0                                                             |
+| `mcp-nonblocking.e2e-spec.ts`        | `AQ_WAIT_SECONDS=0` (the opt-out): tools return `pending` at once                       |
 
 The full application is built with `createTestApplication({ config })` (`src/test-helpers.ts`), which applies the same `setupApplication` as `main.ts`. The application is not initialized for you:
 
@@ -52,7 +52,7 @@ const app = await createTestApplication({ config: testConfig() });
 await app.init();
 await app.getHttpAdapter().getInstance().ready();
 
-const response = await app.inject({ method: "GET", url: "/health" });
+const response = await app.inject({ method: "GET", url: "/api/health" });
 
 await app.close();
 ```
@@ -93,10 +93,10 @@ bun run test:e2e
 
 | File                    | Covers                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `harness.ts`            | `startServer(env)` (free port, temp directory, waits for `/health`), `callTool`                                                           |
+| `harness.ts`            | `startServer(env)` (free port, temp directory, waits for `/api/health`), `callTool`                                                           |
 | `local.spec.ts`         | Local profile: styles and CSP without console errors, agent asks / user answers, notes, decline, live tab, late answer, markdown cleanup |
-| `server.spec.ts`        | Server profile: login, invitation, multi-user isolation, admin supervision, tokens limited to `/mcp`, session expiry                       |
-| `inspector.spec.ts`     | The CLI of `@modelcontextprotocol/inspector` against `/mcp`: a third-party MCP client                                                      |
+| `server.spec.ts`        | Server profile: login, invitation, multi-user isolation, admin supervision, tokens limited to `/api/mcp`, session expiry                       |
+| `inspector.spec.ts`     | The CLI of `@modelcontextprotocol/inspector` against `/api/mcp`: a third-party MCP client                                                      |
 
 Specs run in parallel (each test has its own server). On CI there is one retry and traces are kept on failure (uploaded as `playwright-traces`). Locally, traces are written to `test-results/`.
 
@@ -109,4 +109,4 @@ See [Build and release](build-and-release.md#ci). In short: typecheck, lint, for
 - A bug fix comes with a test that fails without the fix.
 - A new route: add an authentication test (anonymous refused, API token refused if it is a UI route, another user cannot reach it).
 - A new repository method on sessions: test that another owner gets nothing.
-- Test names in this repository are written in French; keep that for consistency within a file.
+- Test names (`describe` / `it`) are written in English.

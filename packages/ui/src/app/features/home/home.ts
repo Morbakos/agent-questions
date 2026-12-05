@@ -1,8 +1,11 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from "@angular/core";
+import { MatButtonModule } from "@angular/material/button";
+import { MatListModule } from "@angular/material/list";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { RouterLink } from "@angular/router";
-import type { SessionSummary } from "@agent-questions/shared";
+import type { DocumentSummary, SessionSummary } from "@agent-questions/shared";
 import { ApiService } from "../../core/api";
 
 /** Refresh interval of the pending questions list. */
@@ -11,75 +14,17 @@ export const REFRESH_MS = 5000;
 /** Home page: pending sessions (polled every `REFRESH_MS`) and the paginated history of closed ones. */
 @Component({
 	selector: "app-home",
-	imports: [RouterLink, DatePipe],
+	imports: [RouterLink, DatePipe, MatButtonModule, MatListModule, MatProgressBarModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styleUrl: "./home.scss",
-	template: `
-		<main class="page narrow">
-			<h1>Questions en attente</h1>
-			@if (error()) {
-				<p
-					class="error"
-					role="alert">
-					Impossible de charger les questions ({{ error() }}). Nouvelle tentative automatique.
-				</p>
-			} @else if (!loaded()) {
-				<p
-					class="muted"
-					role="status">
-					Chargement…
-				</p>
-			} @else if (sessions().length === 0) {
-				<p class="muted">
-					Aucune question en attente. Quand un agent appellera <code>ask_user</code>, elle apparaîtra ici.
-				</p>
-			}
-			<ul class="session-list">
-				@for (s of sessions(); track s.id) {
-					<li>
-						<a [routerLink]="['/s', s.id]">
-							<span class="s-title">{{ s.title }}</span>
-							<span class="muted small"
-								>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }}, reçues le
-								{{ s.createdAt | date: "dd/MM à HH:mm" }}</span
-							>
-						</a>
-					</li>
-				}
-			</ul>
-
-			@if (history().length > 0) {
-				<h2 class="history-title">Historique</h2>
-				<ul class="session-list history-list">
-					@for (s of history(); track s.id) {
-						<li>
-							<a [routerLink]="['/s', s.id]">
-								<span class="s-title">{{ s.title }}</span>
-								<span class="muted small"
-									>{{ s.questionCount }} {{ s.questionCount > 1 ? "questions" : "question" }},
-									{{ s.status === "declined" ? "refusée" : "répondue" }} le
-									{{ s.answeredAt | date: "dd/MM à HH:mm" }}</span
-								>
-							</a>
-						</li>
-					}
-				</ul>
-				@if (nextBefore() !== null) {
-					<button
-						type="button"
-						class="btn"
-						(click)="loadMore()">
-						Charger plus
-					</button>
-				}
-			}
-		</main>
-	`,
+	templateUrl: "./home.html",
 })
 export class HomeComponent implements OnInit {
 	private api = inject(ApiService);
 	private destroyRef = inject(DestroyRef);
 	readonly sessions = signal<SessionSummary[]>([]);
+	/** Open documents (the agent shared a text with questions inside it). */
+	readonly documents = signal<DocumentSummary[]>([]);
 	readonly history = signal<SessionSummary[]>([]);
 	/** Cursor of the next history page; `null` when there are no more. */
 	readonly nextBefore = signal<string | null>(null);
@@ -98,6 +43,11 @@ export class HomeComponent implements OnInit {
 				return Promise.resolve();
 			}
 			this.loading = true;
+			// Documents are a bonus on this page: a failure there never hides the questions.
+			void this.api.listDocuments().then(
+				(d) => this.documents.set(d),
+				() => undefined,
+			);
 			return this.api
 				.list()
 				.then(

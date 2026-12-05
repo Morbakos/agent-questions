@@ -1,24 +1,26 @@
 # Waiting for answers
 
-This page explains how the three MCP tools wait for the user, why the default is not to wait, and why the tool descriptions are written the way they are. The parameters themselves are documented in the [MCP tools reference](../reference/mcp-tools.md).
+This page explains how the three MCP tools wait for the user, why the default is a 45-second long poll that the agent repeats, and why the tool descriptions are written the way they are. The parameters themselves are documented in the [MCP tools reference](../reference/mcp-tools.md).
 
 ## The tools
 
 | Tool               | Purpose                                                              | Waits?                          |
 | ------------------ | -------------------------------------------------------------------- | ------------------------------- |
-| `ask_user`         | Create (or resume) a session of questions                            | Only if `wait_seconds` says so  |
-| `get_answers`      | Fetch the state of a session by `session_id`                         | Only if `wait_seconds` says so  |
-| `update_questions` | Replace the questions of a **pending** session, then like `ask_user` | Only if `wait_seconds` says so  |
+| `ask_user`         | Create (or resume) a session of questions                            | `wait_seconds`, else 45 s       |
+| `get_answers`      | Fetch the state of a session by `session_id`                         | `wait_seconds`, else 45 s       |
+| `update_questions` | Add or modify questions of a **pending** session, then like `ask_user` | `wait_seconds`, else 45 s     |
+| `remove_questions` | Remove questions of a **pending** session, then like `ask_user`      | `wait_seconds`, else 45 s       |
+| `get_session`      | Read the title, revision and questions of a session                  | never                           |
 
-All three end in the same `waitAndRespond` method of `QuestionTools`, and all return one of three statuses: `answered`, `declined` or `pending`.
+All the tools except `get_session` end in the same `waitAndRespond` method of `QuestionTools`, and all return one of three statuses: `answered`, `declined` or `pending`.
 
 ## `wait_seconds` and `AQ_WAIT_SECONDS`
 
 - `wait_seconds` is an optional integer from 0 to 3600 on every tool.
-- When omitted, the default is `AQ_WAIT_SECONDS`, itself an integer from 0 to 3600, and **0 by default**. With 0 the call returns immediately.
+- When omitted, the default is `AQ_WAIT_SECONDS`, itself an integer from 0 to 3600, and **45 by default**. With 0 the call returns immediately.
 - The description of `wait_seconds` states the effective default of the running server, so it changes with the environment variable.
 
-Why the default is 0: a blocked tool call freezes the agent, and many clients impose their own tool timeout, which a long wait could hit (how each client behaves with a high `wait_seconds` is not verified). With 0 the agent keeps working on what does not depend on the answers and comes back for them.
+Why 45 and not more: many clients impose their own tool timeout (Codex: 60 s by default), and a longer wait could hit it; how each client behaves with a high `wait_seconds` is not verified. Why not 0: MCP offers no way to push an answer to an agent (tasks are not handled by the SDK or by any client we know), so an agent that is not blocked simply ends its turn and the user has to say "I answered". Instead, each `pending` result tells the agent to call `get_answers` again straight away. That is a long poll repeated by the agent: it works with any MCP client, at the cost of one short tool call every 45 s while the user thinks. `AQ_WAIT_SECONDS=0` restores the non-blocking behaviour, where the agent keeps working on what does not depend on the answers and comes back for them.
 
 ## What happens during a wait
 
@@ -31,7 +33,7 @@ Why the default is 0: a blocked tool call freezes the agent, and many clients im
    - the MCP client aborts the call (`context.signal`);
    - the server starts shutting down (`beforeApplicationShutdown` finishes every waiter while the database is still open).
 
-During the wait, `waitAndRespond` sends an MCP progress notification right away and every 15 seconds, so clients that asked for progress keep the connection alive. The SDK also sends an SSE `: keepalive` every 15 seconds on `/mcp`; do not add another one.
+During the wait, `waitAndRespond` sends an MCP progress notification right away and every 15 seconds, so clients that asked for progress keep the connection alive. The SDK also sends an SSE `: keepalive` every 15 seconds on `/api/mcp`; do not add another one.
 
 The emitter is process memory, so the design requires the API and the MCP handler to share one process (see [Architecture](architecture.md#one-process)).
 
@@ -48,7 +50,7 @@ The emitter is process memory, so the design requires the API and the MCP handle
 			"question_id": "db",
 			"header": "Database",
 			"selected": [{ "id": "pg", "label": "PostgreSQL", "note": "we already run it" }],
-			"text": "optional free text or the 'Autre' field"
+			"text": "optional free text or the 'Other' field"
 		}
 	]
 }
@@ -62,15 +64,15 @@ The agent is **not notified** of a late answer. Either it calls `get_answers`, o
 
 ## Tool descriptions are prompts
 
-The descriptions of `ask_user`, `get_answers` and `update_questions`, the description of `wait_seconds`, the field descriptions of the shared schemas and the `pending` message are all read by models. Editing them changes agent behaviour, so treat a wording change as a behaviour change and test it.
+The descriptions of `ask_user`, `get_answers`, `get_session`, `update_questions` and `remove_questions`, the description of `wait_seconds`, the field descriptions of the shared schemas and the `pending` message are all read by models. Editing them changes agent behaviour, so treat a wording change as a behaviour change and test it.
 
 Properties the current text deliberately has:
 
 - **`ask_user` is not for approvals.** It says "NOT for asking the user to approve or validate your plan...". Agents were using it as an "OK" button. A test in `mcp.e2e-spec.ts` guards this wording.
 - **Background execution is conditional.** It suggests running the call as a background task only "if your client can".
-- **Default is non-blocking.** When `AQ_WAIT_SECONDS` is 0, `waitingAdvice` tells the agent to continue with independent work, call `get_answers` when it needs the answers, and set `wait_seconds` only when it cannot progress. With a positive default it says the call waits and suggests a background task.
+- **Default is a repeated long poll.** With a positive `AQ_WAIT_SECONDS`, `waitingAdvice` and the `pending` message tell the agent to call `get_answers` again straight away, until the status is `answered` or `declined`, unless it has other useful work, and not to wait for the user to say they answered. With 0, `waitingAdvice` tells the agent to continue with independent work, call `get_answers` when it needs the answers, and set `wait_seconds` only when it cannot progress.
 - **Never re-ask.** "Never re-ask the same questions: reuse the session_id."
-- Known risk: a model that forgets the answers, or loops on `get_answers` without `wait_seconds`. The `pending` message repeats the instruction for that reason.
+- Known risks: a model that ends its turn on `pending` anyway (the user then has to nudge it, and `get_answers` still returns the answers), or one that forgets the `session_id`. The `pending` message repeats the instruction for that reason.
 
 ### Why `question-tools.ts` is imported dynamically
 

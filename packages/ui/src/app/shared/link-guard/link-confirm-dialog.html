@@ -1,0 +1,19 @@
+<h2 mat-dialog-title>Open an external link?</h2>
+<mat-dialog-content>
+	<p>This link leaves Agent questions. Only open it if you trust where it comes from.</p>
+	<code class="url">{{ url }}</code>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+	<button
+		mat-button
+		type="button"
+		[mat-dialog-close]="false">
+		Cancel
+	</button>
+	<button
+		mat-flat-button
+		type="button"
+		[mat-dialog-close]="true">
+		Open link
+	</button>
+</mat-dialog-actions>

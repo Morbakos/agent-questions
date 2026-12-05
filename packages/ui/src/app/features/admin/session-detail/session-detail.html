@@ -1,0 +1,32 @@
+<div class="layout">
+	<header class="head">
+		<a
+			mat-button
+			routerLink="/admin/sessions"
+			>← All sessions</a
+		>
+		@if (session(); as s) {
+			<h1>{{ s.title }}</h1>
+		}
+	</header>
+	@if (error(); as message) {
+		<p
+			class="error"
+			role="alert">
+			{{ message }}
+		</p>
+	}
+	@if (session(); as s) {
+		<p
+			class="notice"
+			role="note">
+			Read-only. Session of <strong>{{ s.ownerUsername }}</strong
+			>{{ stateText(s) }}
+		</p>
+		@for (question of s.questions; track question.id) {
+			<app-answered-question
+				[question]="question"
+				[answer]="answerOf(s, question)" />
+		}
+	}
+</div>

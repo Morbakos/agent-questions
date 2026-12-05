@@ -26,7 +26,7 @@ describe("file-based SQLite storage", () => {
 			const applied = await second.em
 				.getConnection()
 				.execute<{ name: string }[]>("SELECT name FROM mikro_orm_migrations");
-			expect(applied).toHaveLength(1);
+			expect(applied).toHaveLength(2);
 			await second.close();
 			expect(existsSync(file)).toBe(true);
 		} finally {
@@ -53,7 +53,16 @@ describe("SQLite storage (MikroORM)", () => {
 			(row) => row.name,
 		);
 		expect(tables).toEqual(
-			expect.arrayContaining(["sessions", "users", "auth_sessions", "invitations", "api_tokens"]),
+			expect.arrayContaining([
+				"sessions",
+				"users",
+				"auth_sessions",
+				"invitations",
+				"api_tokens",
+				"documents",
+				"document_comments",
+				"document_events",
+			]),
 		);
 		const indexes = (await rows<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'")).map(
 			(row) => row.name,
@@ -74,7 +83,7 @@ describe("SQLite storage (MikroORM)", () => {
 	it("applies each migration only once", async () => {
 		await orm.migrator.up();
 		const applied = await rows<{ name: string }>("SELECT name FROM mikro_orm_migrations");
-		expect(applied.map((row) => row.name)).toEqual(["Migration001Initial"]);
+		expect(applied.map((row) => row.name)).toEqual(["Migration001Initial", "Migration002Documents"]);
 	});
 
 	it("enables foreign keys", async () => {

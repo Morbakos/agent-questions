@@ -1,0 +1,37 @@
+<div
+	class="field"
+	[class.focused]="active() >= 0"
+	(mousedown)="activateLast($event)">
+	@if (label(); as text) {
+		<span class="field-label">{{ text }}</span>
+	}
+	@for (block of blocks(); track $index; let i = $index) {
+		@if (i === active() || !block.trim()) {
+			<textarea
+				cdkTextareaAutosize
+				[cdkAutosizeMinRows]="blocks().length === 1 ? rows() : 1"
+				[attr.data-active]="i === active() ? '' : null"
+				[attr.aria-label]="ariaLabel()"
+				[attr.aria-labelledby]="ariaLabelledby()"
+				[required]="ariaRequired() === true"
+				[placeholder]="blocks().length === 1 ? placeholder() : ''"
+				[value]="block"
+				(focus)="activate(i)"
+				(blur)="onBlur($event)"
+				(input)="onInput(i, $event)"></textarea>
+		} @else {
+			<div
+				class="block md"
+				role="button"
+				tabindex="0"
+				title="Click to edit"
+				[innerHTML]="block | markdown"
+				(mousedown)="$event.preventDefault(); $event.stopPropagation(); activate(i)"
+				(focus)="activate(i)"
+				(keydown.enter)="activate(i)"></div>
+		}
+	}
+</div>
+@if (active() >= 0) {
+	<span class="hint">Markdown supported</span>
+}

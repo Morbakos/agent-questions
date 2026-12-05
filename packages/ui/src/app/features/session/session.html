@@ -1,202 +1,98 @@
-@switch (s.state()) {
+@switch (session.state()) {
 	@case ("loading") {
-		<p class="page narrow muted">Chargement…</p>
+		<mat-progress-bar mode="indeterminate" />
+		<p class="page narrow muted">Loading…</p>
 	}
 	@case ("missing") {
 		<main class="page narrow">
-			<h1>Session introuvable</h1>
-			<p>Cette session n'existe pas ou a été supprimée. <a routerLink="/">Retour à la liste</a></p>
+			<h1>Session not found</h1>
+			<p>This session does not exist or has been deleted. <a routerLink="/">Back to the list</a></p>
 		</main>
 	}
 	@case ("answered") {
 		<main class="page narrow">
-			<h1>Réponses envoyées</h1>
-			<p>L'agent a reçu vos réponses. Vous pouvez fermer cet onglet.</p>
+			<h1>Answers sent</h1>
+			<p>The agent has received your answers. You can close this tab.</p>
+			<p [innerHTML]="answerSentToAgent()"></p>
 		</main>
 	}
 	@case ("declined") {
 		<main class="page narrow">
-			<h1>Refus transmis</h1>
-			<p>L'agent sait que vous ne souhaitez pas répondre. Vous pouvez fermer cet onglet.</p>
+			<h1>Decline sent</h1>
+			<p>The agent knows you chose not to answer. You can close this tab.</p>
 		</main>
 	}
 	@case ("closed") {
-		@if (s.session(); as session) {
-			<main class="page narrow">
-				<p><a routerLink="/">← Retour à la liste</a></p>
-				<h1>{{ session.title }}</h1>
-				@if (session.status === "declined") {
-					<p
-						class="notice"
-						role="status">
-						Vous avez refusé de répondre
-						@if (session.declineReason) {
-							: {{ session.declineReason }}
-						}
-					</p>
-				}
-				@for (q of session.questions; track q.id) {
-					<section class="past">
-						@if (q.header) {
-							<h2 class="past-head">{{ q.header }}</h2>
-						}
-						<div
-							class="md"
-							[innerHTML]="q.prompt | markdown"></div>
-						@if (session.status === "answered") {
-							@let chosen = chosenOptions(q, session.answers?.[q.id]);
-							@let text = session.answers?.[q.id]?.text;
-							<div class="past-answer">
-								@for (option of chosen; track option.id) {
-									<p class="past-choice">{{ option.label }}</p>
-									@if (option.note) {
-										<p class="past-text">{{ option.note }}</p>
-									}
-								}
-								@if (text) {
-									<p class="past-text">{{ text }}</p>
-								}
-								@if (chosen.length === 0 && !text) {
-									<p class="muted">Sans réponse.</p>
-								}
-							</div>
-						}
-					</section>
-				}
-			</main>
+		@if (session.session(); as sessionView) {
+			<app-closed-session [session]="sessionView" />
 		}
 	}
 	@case ("ready") {
-		@if (s.session(); as session) {
-			<div class="layout">
-				<nav
-					class="outline"
-					aria-label="Plan des questions">
-					<h2 class="outline-title">Plan</h2>
-					<ol>
-						@for (q of session.questions; track q.id) {
-							<li>
-								<button
-									type="button"
-									class="outline-link"
-									[class.done]="s.done(q)"
-									(click)="scrollTo(q.id)">
-									{{ q.header || q.id }}
-									@if (s.done(q)) {
-										<span aria-hidden="true"> ✓</span>
-										<span class="visually-hidden">(répondue)</span>
-									}
-								</button>
-							</li>
-						}
-					</ol>
-					<p class="muted small">{{ s.doneCount() }} sur {{ session.questions.length }} répondues</p>
-				</nav>
-
-				<main class="questions">
-					<h1>{{ session.title }}</h1>
-					@if (s.pendingUpdate()) {
-						<div
-							class="notice update"
-							role="status">
-							<span
-								>L'agent a modifié les questions. L'envoi est suspendu tant que vous n'avez pas affiché
-								la nouvelle version.</span
-							>
+		@if (session.session(); as sessionView) {
+			<mat-sidenav-container class="shell">
+				<mat-sidenav
+					mode="side"
+					class="outline-drawer"
+					[opened]="outlineOpen()"
+					(closedStart)="outlineOpen.set(false)">
+					<app-outline />
+				</mat-sidenav>
+				<mat-sidenav-content>
+					<div class="layout">
+						<header class="head">
 							<button
+								mat-icon-button
 								type="button"
-								class="btn primary"
-								(click)="s.applyUpdate()">
-								Afficher les nouvelles questions
+								class="outline-toggle"
+								[attr.aria-label]="
+									'Question outline (' +
+									session.doneCount() +
+									' of ' +
+									sessionView.questions.length +
+									' answered)'
+								"
+								[attr.aria-expanded]="outlineOpen()"
+								(click)="outlineOpen.set(!outlineOpen())">
+								<span aria-hidden="true">☰</span>
 							</button>
-						</div>
-					}
-					@if (s.updated()) {
-						<p
-							class="notice"
-							role="status">
-							L'agent a modifié les questions. Vos réponses ont été conservées quand c'était possible.
-						</p>
-					}
-					@for (q of session.questions; track q.id) {
-						<app-question
-							[question]="q"
-							[answer]="s.answerFor(q)"
-							(changed)="s.onAnswer(q.id, $event)" />
-					}
-
-					<div class="actions">
-						<div class="actions-row">
-							<button
-								type="button"
-								class="btn primary"
-								[disabled]="!s.canSubmit() || s.sending()"
-								(click)="s.submit()">
-								{{ s.sending() ? "Envoi…" : "Envoyer à l'agent" }}
-							</button>
-							@if (s.pendingUpdate()) {
-								<span class="muted small">Envoi suspendu : l'agent a modifié les questions</span>
-							}
-							@if (s.missing() > 0) {
-								<span class="muted small"
-									>{{ s.missing() }} réponse(s) obligatoire(s) manquante(s)</span
-								>
-							}
-							@if (s.draftFailed()) {
-								<span
-									class="error small"
-									role="status"
-									>Brouillon non enregistré</span
-								>
-							} @else if (s.savedAt(); as t) {
-								<span class="muted small">Brouillon enregistré à {{ t | date: "HH:mm" }}</span>
-							}
-						</div>
-
-						@if (declining()) {
-							<div class="decline">
-								<label for="reason">Pourquoi ne pas répondre ? (facultatif)</label>
-								<textarea
-									id="reason"
-									class="field"
-									rows="2"
-									[value]="reason()"
-									(input)="onReason($event)"></textarea>
-								<div class="actions-row">
+							<h1>{{ sessionView.title }}</h1>
+						</header>
+						<main class="questions">
+							@if (session.pendingUpdate()) {
+								<div
+									class="notice update"
+									role="status">
+									<span
+										>The agent changed the questions. Sending is paused until you display the new
+										version.</span
+									>
 									<button
+										mat-flat-button
 										type="button"
-										class="btn danger"
-										[disabled]="s.declineSending()"
-										(click)="s.decline(reason())">
-										Confirmer le refus
-									</button>
-									<button
-										type="button"
-										class="btn"
-										(click)="declining.set(false)">
-										Annuler
+										(click)="session.applyUpdate()">
+										Show the new questions
 									</button>
 								</div>
-							</div>
-						} @else {
-							<button
-								type="button"
-								class="btn quiet"
-								(click)="declining.set(true)">
-								Ne pas répondre
-							</button>
-						}
+							}
+							@if (session.updated()) {
+								<p
+									class="notice"
+									role="status">
+									The agent changed the questions. Your answers were kept where possible.
+								</p>
+							}
+							@for (q of sessionView.questions; track q.id) {
+								<app-question
+									[question]="q"
+									[answer]="session.answerFor(q)"
+									(changed)="session.onAnswer(q.id, $event)" />
+							}
 
-						@if (s.error(); as e) {
-							<p
-								class="error"
-								role="alert">
-								{{ e }}
-							</p>
-						}
+							<app-actions />
+						</main>
 					</div>
-				</main>
-			</div>
+				</mat-sidenav-content>
+			</mat-sidenav-container>
 		}
 	}
 }

@@ -1,0 +1,57 @@
+// Same card as the form's questions (see the question component), with the answer in an accented block.
+.q {
+	margin: 0 0 1.25rem;
+	padding: 1.5rem 1.5rem 1.25rem;
+	background: var(--mat-sys-surface-container-low);
+	border-radius: 1.25rem;
+}
+
+.q-head {
+	font-size: 0.8rem;
+	color: var(--accent);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	margin-bottom: 0.35rem;
+}
+
+.q-prompt {
+	font-size: 1.1rem;
+	margin-bottom: 0.75rem;
+}
+
+.q-context {
+	margin: 0 0 1rem;
+	box-shadow: none;
+	border-radius: 0.75rem;
+	background: var(--mat-sys-surface-container);
+	font-size: 0.95rem;
+}
+
+.answer {
+	padding: 0.75rem 1rem;
+	background: var(--mat-sys-surface-container);
+	border-left: 4px solid var(--ok);
+	border-radius: 0.75rem;
+
+	> :first-child {
+		margin-top: 0;
+	}
+
+	> :last-child {
+		margin-bottom: 0;
+	}
+}
+
+.chosen {
+	margin: 0.25rem 0;
+}
+
+.chosen-label {
+	margin: 0;
+	font-weight: 600;
+}
+
+.a-text {
+	margin: 0.4rem 0;
+}

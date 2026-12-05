@@ -1,0 +1,18 @@
+// Same page layout as the form: the whole width, the title on top.
+.layout {
+	padding: 0.75rem 1.5rem 4rem;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+		font-weight: 500;
+	}
+}

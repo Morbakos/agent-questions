@@ -1,6 +1,8 @@
 # UI
 
-`packages/ui` is an Angular 21.1 single-page application: standalone components, signals, `OnPush` change detection, SCSS, and `marked` for markdown. UI strings are in French.
+`packages/ui` is an Angular 21.2 single-page application: standalone components, signals, `OnPush` change detection, SCSS, and `marked` for markdown. UI strings are in English.
+
+**Angular Material first**: every control (buttons, form fields, menus, dialogs, tables, lists, cards, expansion panels, progress bars…) is an Angular Material component; hand-written HTML and CSS only where Material has nothing suitable (for example the markdown rendering). The theme is declared in `styles/_material.scss`, and `styles/_tokens.scss` aliases the `--mat-sys-*` tokens (`--accent`, `--rule`…) for the few hand-written styles. No icon font (the CSP only allows same-origin resources): use text.
 
 ## Structure
 
@@ -13,14 +15,18 @@ src/
     app.ts, app.routes.ts
     core/            api.ts, accounts-api.ts, auth.ts, live.ts, app.config.ts, errors.ts,
                      validators.ts, params-reuse-strategy.ts
-    shared/          markdown.pipe.ts
+    shared/          markdown.pipe.ts, answered-question/ (read-only question + answer card, used by closed
+                     sessions and the admin view), link-guard/ (confirmation before leaving for an external link)
     features/
       home/          pending list and paginated history
-      session/       session.ts, question.ts, session-state.ts (one question form)
-      auth/          login, invite
+      session/       session.ts (page), session-state.ts, and one folder per sub-component:
+                     question/, markdown-field/, outline/ (side drawer), actions/, decline/, closed-session/
+      auth/          login/, invite/
       account/       password and personal API tokens (server profile)
-      admin/         users, sessions, session-detail (admin only)
+      admin/         users/, sessions/, session-detail/ (admin only)
 ```
+
+A feature with several components has one folder per component (`<name>/<name>.ts`, `.html`, `.scss`, `.spec.ts`).
 
 Routes (`app.routes.ts`) are lazy-loaded with `loadComponent`:
 
@@ -30,9 +36,9 @@ Routes (`app.routes.ts`) are lazy-loaded with `loadComponent`:
 | `/s/:id`                | One question session          | none          |
 | `/login`                | Sign-in                       | none          |
 | `/invite/:token`        | Accept an invitation          | none          |
-| `/account`              | "Mon compte"                  | `serverGuard` |
-| `/admin/users`          | "Utilisateurs"                | `adminGuard`  |
-| `/admin/sessions`       | "Sessions des utilisateurs"   | `adminGuard`  |
+| `/account`              | "My account"                  | `serverGuard` |
+| `/admin/users`          | "Users"                       | `adminGuard`  |
+| `/admin/sessions`       | "User sessions"                | `adminGuard`  |
 | `/admin/sessions/:id`   | One user's session, read-only | `adminGuard`  |
 | `**`                    | Redirects to `/`              |               |
 
@@ -43,6 +49,7 @@ The route guards are a convenience for navigation. Real access control is on the
 - Every component is standalone with `changeDetection: ChangeDetectionStrategy.OnPush` (enforced by ESLint).
 - State lives in signals. Derived state uses `computed`, side effects use `effect`.
 - Selectors use the `app` prefix (`app-question`).
+- Templates live in a separate file next to the component (`templateUrl: "./<name>.html"`), as `ng generate component` creates them; no inline `template:`. Component styles likewise go in `<name>.scss` (`styleUrl`) when there are any.
 - Templates are formatted by Prettier with one attribute per line; do not format by hand.
 - HTTP calls go through `core/api.ts` (`ApiService`) and `core/accounts-api.ts`, never directly from components.
 - Component SCSS stays in the component. `src/styles.scss` only `@use`s the partials in `src/styles/`. Markdown injected through `[innerHTML]` escapes encapsulated styles, so its rules (`.md`) stay global in `_markdown.scss`.
@@ -50,9 +57,9 @@ The route guards are a convenience for navigation. Real access control is on the
 
 ## Identity
 
-The browser never handles a token. In the `server` profile the session is an `HttpOnly` cookie set by the server. `AuthService` (`core/auth.ts`) loads the identity from `GET /auth/me` and exposes `me`, `isServer` and `isAdmin` signals. In the `local` profile `/auth/me` answers `{ mode: "local", ... }` and the UI shows no sign-in and no account menu.
+The browser never handles a token. In the `server` profile the session is an `HttpOnly` cookie set by the server. `AuthService` (`core/auth.ts`) loads the identity from `GET /api/auth/me` and exposes `me`, `isServer` and `isAdmin` signals. In the `local` profile `/api/auth/me` answers `{ mode: "local", ... }` and the UI shows no sign-in and no account menu.
 
-`authInterceptor` redirects to `/login` (with `returnUrl`) on a 401 from a same-origin call, except on public routes and the public calls (`/auth/login`, `/auth/invitations/`, `/auth/me`). `safeReturnUrl` only accepts a path of the application, never an external URL. There is no anti-CSRF header: the server relies on the `Sec-Fetch-Site` and `Origin` headers the browser adds itself.
+`authInterceptor` redirects to `/login` (with `returnUrl`) on a 401 from a same-origin call, except on public routes and the public calls (`/api/auth/login`, `/api/auth/invitations/`, `/api/auth/me`). `safeReturnUrl` only accepts a path of the application, never an external URL. There is no anti-CSRF header: the server relies on the `Sec-Fetch-Site` and `Origin` headers the browser adds itself.
 
 ## Following the agent
 
@@ -85,7 +92,8 @@ The home page (`features/home/home.ts`) refreshes the pending list every 5 s (`R
 Question `prompt` and `context_markdown` come from an agent and are untrusted. `MarkdownPipe` runs `marked` with a custom renderer, then the result is bound with `[innerHTML]`, so **Angular's sanitizer runs on it** (scripts, inline handlers). In addition the renderer:
 
 - replaces images with their alt text and strips raw `<img>` tags, so opening a form never makes a request to a third party (IP address leak);
-- opens links in a new tab with `rel="noopener noreferrer"`, so a link does not drop the form being filled in.
+- opens links in a new tab with `rel="noopener noreferrer"`, so a link does not drop the form being filled in;
+- asks for confirmation first: `shared/link-guard/` (started by `App`) intercepts every click on a link to another origin, in the current tab or a new one, and shows a dialog with the address. The link opens (`noopener,noreferrer`) only once confirmed.
 
 Never bypass the sanitizer with `bypassSecurityTrust...`. A Playwright test (`e2e/local.spec.ts`) checks that scripts and remote images do not survive.
 

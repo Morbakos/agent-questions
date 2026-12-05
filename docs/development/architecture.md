@@ -2,12 +2,12 @@
 
 ## One process
 
-Everything runs in a single HTTP process: the web UI, the UI's API, the SQLite database and the `/mcp` endpoint. Every agent connects to that same process (a Docker container with `restart: unless-stopped`, or `bun run start` from a clone).
+Everything runs in a single HTTP process: the web UI, the UI's API, the SQLite database and the `/api/mcp` endpoint. Every agent connects to that same process (a Docker container with `restart: unless-stopped`, or `bun run start` from a clone).
 
 ```text
             Agent (Claude Code, Codex, ...)                Browser (Angular UI)
                       |                                           |
-        POST /mcp (Streamable HTTP)              /api/*, /auth/*, GET /api/events (SSE), static files
+        POST /api/mcp (Streamable HTTP)              /api/*, /api/auth/*, GET /api/events (SSE), static files
                       |                                           |
         +-------------v-------------------------------------------v--------------+
         |  Fastify + NestJS                                                       |
@@ -32,7 +32,7 @@ The constraint that shapes the design: `SessionsService.wait()` is a long-lived 
 2. `SessionsService.findOrCreate` hashes the title and questions (SHA-256 of their JSON) and, atomically, returns the owner's reusable session with that hash or creates a new `pending` one. See [idempotent resume](#idempotent-resume).
 3. If a session was created, `UiHub.announce(owner, session)` pushes a `new-session` event to that owner's open UI tabs.
 4. If the server may open a browser (`AQ_NO_OPEN` unset, `local` profile) and the owner has no connected UI tab, the server opens the session URL.
-5. `waitAndRespond` waits for `wait_seconds` (default `AQ_WAIT_SECONDS`, which defaults to 0, meaning "do not wait"), emitting an MCP progress notification every 15 seconds (ignored if the client did not ask for progress).
+5. `waitAndRespond` waits for `wait_seconds` (default `AQ_WAIT_SECONDS`, which defaults to 45; 0 means "do not wait"), emitting an MCP progress notification every 15 seconds (ignored if the client did not ask for progress).
 6. The result is `answered`, `declined` or `pending`. Delivered `answered` and `declined` results set `delivered_at` on the session.
 
 Meanwhile in the browser: the UI receives the SSE event (or finds the session in the list it polls every 5 seconds), shows the form, saves a draft 600 ms after each edit, and on submit calls `POST /api/sessions/:id/answers`. The server validates the answers against the stored questions with the same function the UI uses (`validateAnswers`), closes the session and emits the wake-up event.
@@ -47,11 +47,11 @@ Agent                  Server                                  Browser
   |<-- answered --------| markDelivered                           |
 ```
 
-If `wait_seconds` is 0 or the delay runs out first, the agent gets `pending` with the `session_id` and the form URL, and fetches the answers later with `get_answers`. Details in [Waiting for answers](waiting-for-answers.md).
+If `wait_seconds` is 0 or the delay runs out first, the agent gets `pending` with the `session_id` and the form URL, and fetches the answers with `get_answers` (by default it is told to call it again straight away, so each call is a new long poll until the session closes). Details in [Waiting for answers](waiting-for-answers.md).
 
 ## Stateless MCP
 
-The server keeps no MCP protocol session between requests: everything an agent needs lives in SQLite, addressed by `session_id`. An agent can reconnect, restart or call `get_answers` from a different process and still find its session. The `/mcp` route itself is provided by `@nestjs/mcp` (pinned, see [Server](server.md#nest-package-first)); `scripts/verify-package.ts` checks an `initialize` request against it on both Node and Bun.
+The server keeps no MCP protocol session between requests: everything an agent needs lives in SQLite, addressed by `session_id`. An agent can reconnect, restart or call `get_answers` from a different process and still find its session. The `/api/mcp` route itself is provided by `@nestjs/mcp` (pinned, see [Server](server.md#nest-package-first)); `scripts/verify-package.ts` checks an `initialize` request against it on both Node and Bun.
 
 ## Idempotent resume
 
@@ -62,7 +62,7 @@ Agents retry and clients replay calls. To avoid duplicate forms, `findOrCreate` 
 
 Changing the title or any question yields a new hash and therefore a new session. Passing `session_id` skips the hash and returns that session as is (404 if it is unknown or belongs to someone else). A user can have at most 100 pending sessions (`MAX_PENDING_PER_OWNER`); beyond that `ask_user` fails with a 409.
 
-`update_questions` is the supported way to edit a pending session: it replaces the questions, recomputes the hash, increments `revision`, and keeps the user's draft for the questions that still exist (minus options that disappeared).
+A pending session is edited with `update_questions` (adds new questions, or replaces existing ones by `id`; never removes) and `remove_questions` (destructive). `get_session` reads the current title, `revision` and questions without waiting, and never returns the draft or the answers. Every edit recomputes the hash, increments `revision`, and keeps the user's draft for the questions that still exist (minus options that disappeared); both editing tools accept `expected_revision` and fail with a 409 if the session moved on, which stops two writers from overwriting each other. The `pending` result carries the current `revision` so the agent can chain edits.
 
 ## Live updates: the UI hub
 
@@ -80,16 +80,16 @@ The UI decides what to do with an announcement: see [UI](ui.md#following-the-age
 
 ```text
 Fastify onRequest hook      Host and Origin must be known (403 otherwise)
-CORS (enableCors)           only allowed origins; also applies to /mcp
+CORS (enableCors)           only allowed origins; also applies to /api/mcp
 CSRF (enableCsrfProtection) browser writes from another origin are refused
 Global auth guard           every route needs a provider, except @Public()
 @SessionOnly()              UI controllers: cookie or local user, never an API token
 @Roles("admin")             admin routes
 Controller -> Service -> Repository
-Fastify onSend / onResponse no-store on /api and /auth; request log at debug; 401/403 logged
+Fastify onSend / onResponse no-store on /api; request log at debug; 401/403 logged
 ```
 
-Static UI files come from `@nestjs/serve-static` (with `fallthrough: true`, serving `index.html` for Angular routes). That loader ignores its `exclude` option, so `UnknownRouteController` answers a JSON 404 under `/api`, `/auth`, `/mcp/*` and `/.well-known`. Without it an MCP client probing OAuth discovery would receive the UI's HTML or a 401 and abort.
+Static UI files come from `@nestjs/serve-static` (with `fallthrough: true`, serving `index.html` for Angular routes). That loader ignores its `exclude` option, so `UnknownRouteController` answers a JSON 404 under `/api/*` (every back route lives under the global prefix `api`, set by `app.setGlobalPrefix`, MCP endpoint included) and under `/.well-known` (excluded from the prefix). Without it an MCP client probing OAuth discovery would receive the UI's HTML or a 401 and abort.
 
 ## Single connection, one writer
 

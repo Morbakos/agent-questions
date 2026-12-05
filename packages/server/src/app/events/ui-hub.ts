@@ -49,7 +49,7 @@ export class UiHub implements BeforeApplicationShutdown {
 			const set = this.clients.get(owner) ?? new Set<Client>();
 			set.add(client);
 			this.clients.set(owner, set);
-			subscriber.next({ comment: "connecté" });
+			subscriber.next({ comment: "connected" });
 			const last = this.lastAnnounce.get(owner);
 			if (last && Date.now() - last.at < REPLAY_MS) {
 				subscriber.next(toMessage(last.event));
@@ -72,9 +72,9 @@ export class UiHub implements BeforeApplicationShutdown {
 		});
 	}
 
-	/** Announces a new question session of `owner` to their open tabs. */
-	announce(owner: string, { id, title }: { id: string; title: string }): void {
-		const event = { sessionId: id, title };
+	/** Announces a new question session (or document, with `kind`) of `owner` to their open tabs. */
+	announce(owner: string, { id, title, kind }: { id: string; title: string; kind?: "document" }): void {
+		const event: UiNewSessionEvent = { sessionId: id, title, ...(kind && { kind }) };
 		const now = Date.now();
 		for (const [key, entry] of this.lastAnnounce) {
 			if (now - entry.at >= REPLAY_MS) {

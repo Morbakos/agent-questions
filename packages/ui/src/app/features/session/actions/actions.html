@@ -1,0 +1,34 @@
+<div class="actions-row">
+	<button
+		mat-flat-button
+		type="button"
+		[disabled]="!session.canSubmit() || session.sending()"
+		(click)="session.submit()">
+		{{ session.sending() ? "Sending…" : "Send to the agent" }}
+	</button>
+	@if (session.pendingUpdate()) {
+		<span class="muted small">Sending paused: the agent changed the questions</span>
+	}
+	@if (session.missing() > 0) {
+		<span class="muted small">{{ session.missing() }} required answer(s) missing</span>
+	}
+	@if (session.draftFailed()) {
+		<span
+			class="error small"
+			role="status"
+			>Draft not saved</span
+		>
+	} @else if (session.savedAt(); as t) {
+		<span class="muted small">Draft saved at {{ t | date: "HH:mm" }}</span>
+	}
+</div>
+
+<app-decline />
+
+@if (session.error(); as e) {
+	<p
+		class="error"
+		role="alert">
+		{{ e }}
+	</p>
+}

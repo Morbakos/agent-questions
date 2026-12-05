@@ -1,0 +1,39 @@
+<button
+	mat-button
+	type="button"
+	class="quiet"
+	(click)="open()">
+	Decline
+</button>
+
+<ng-template #confirmDialog>
+	<h2 mat-dialog-title>Decline to answer</h2>
+	<mat-dialog-content>
+		<mat-form-field
+			appearance="outline"
+			subscriptSizing="dynamic">
+			<mat-label>Why not answer? (optional)</mat-label>
+			<textarea
+				matInput
+				cdkTextareaAutosize
+				[cdkAutosizeMinRows]="2"
+				[formControl]="reason"></textarea>
+		</mat-form-field>
+	</mat-dialog-content>
+	<mat-dialog-actions align="end">
+		<button
+			mat-button
+			type="button"
+			mat-dialog-close>
+			Cancel
+		</button>
+		<button
+			mat-flat-button
+			type="button"
+			class="danger"
+			[disabled]="session.declineSending()"
+			(click)="confirm()">
+			Confirm decline
+		</button>
+	</mat-dialog-actions>
+</ng-template>

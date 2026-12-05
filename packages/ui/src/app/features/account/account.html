@@ -1,0 +1,127 @@
+<main class="page narrow stack">
+	<h1>My account</h1>
+	<p class="muted">
+		Signed in as <strong>{{ auth.me()?.username }}</strong> ({{ auth.isAdmin() ? "administrator" : "member" }}).
+	</p>
+
+	<section
+		class="stack"
+		aria-labelledby="pwd-title">
+		<h2 id="pwd-title">Password</h2>
+		<form
+			class="stack"
+			[formGroup]="passwordForm"
+			(ngSubmit)="changePassword()">
+			<mat-form-field>
+				<mat-label>Current password</mat-label>
+				<input
+					matInput
+					type="password"
+					formControlName="current"
+					autocomplete="current-password" />
+			</mat-form-field>
+			<mat-form-field>
+				<mat-label>New password</mat-label>
+				<input
+					matInput
+					type="password"
+					formControlName="next"
+					autocomplete="new-password" />
+				<mat-hint>{{ minLength }} characters minimum</mat-hint>
+			</mat-form-field>
+			<mat-form-field>
+				<mat-label>Confirmation</mat-label>
+				<input
+					matInput
+					type="password"
+					formControlName="confirm"
+					autocomplete="new-password" />
+			</mat-form-field>
+			@if (passwordMessage(); as message) {
+				<p
+					[class.error]="passwordFailed()"
+					[class.muted]="!passwordFailed()"
+					role="status">
+					{{ message }}
+				</p>
+			}
+			<button
+				mat-flat-button
+				type="submit"
+				class="submit"
+				[disabled]="passwordForm.invalid || busy()">
+				Change password
+			</button>
+		</form>
+		<p class="muted small">Your other open sessions will be signed out.</p>
+	</section>
+
+	<section
+		class="stack"
+		aria-labelledby="tok-title">
+		<h2 id="tok-title">Personal tokens</h2>
+		<p class="muted">
+			A token lets an MCP client (Claude Code, Codex…) act on your behalf. It is shown only once: copy it right
+			away.
+		</p>
+		<form
+			class="row"
+			[formGroup]="tokenForm"
+			(ngSubmit)="createToken()">
+			<mat-form-field class="grow">
+				<mat-label>Token name</mat-label>
+				<input
+					matInput
+					type="text"
+					formControlName="name"
+					placeholder="Claude Code on my laptop" />
+			</mat-form-field>
+			<button
+				mat-flat-button
+				type="submit"
+				[disabled]="tokenForm.invalid || busy()">
+				Create token
+			</button>
+		</form>
+		@if (created(); as token) {
+			<mat-card
+				appearance="outlined"
+				role="status">
+				<mat-card-content class="stack tight">
+					<p>Token "{{ token.name }}" created. It will never be shown again:</p>
+					<code class="secret">{{ token.token }}</code>
+					<p class="muted small">Connect Claude Code:</p>
+					<code class="secret">{{ command(token.token) }}</code>
+				</mat-card-content>
+			</mat-card>
+		}
+		@if (tokenError(); as message) {
+			<p
+				class="error"
+				role="alert">
+				{{ message }}
+			</p>
+		}
+		@if (tokens().length === 0) {
+			<p class="muted">No tokens.</p>
+		} @else {
+			<mat-list>
+				@for (token of tokens(); track token.id) {
+					<mat-list-item>
+						<span matListItemTitle>{{ token.name }}</span>
+						<span matListItemLine>created {{ token.createdAt | date: "yyyy-MM-dd" }}</span>
+						<button
+							matListItemMeta
+							mat-stroked-button
+							type="button"
+							class="danger"
+							[attr.aria-label]="'Revoke token ' + token.name"
+							(click)="revoke(token)">
+							Revoke
+						</button>
+					</mat-list-item>
+				}
+			</mat-list>
+		}
+	</section>
+</main>

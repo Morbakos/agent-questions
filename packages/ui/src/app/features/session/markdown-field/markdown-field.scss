@@ -1,0 +1,60 @@
+:host {
+	display: block;
+	position: relative;
+}
+
+.field {
+	position: relative;
+	cursor: text;
+	padding: 0.5rem 1rem;
+	border: 1px solid var(--mat-sys-outline);
+	border-radius: 0.75rem;
+	background: transparent;
+
+	&:hover {
+		border-color: var(--mat-sys-on-surface);
+	}
+
+	&.focused {
+		border-color: var(--mat-sys-primary);
+		box-shadow: 0 0 0 1px var(--mat-sys-primary);
+	}
+}
+
+.field-label {
+	display: block;
+	font-size: 0.75rem;
+	color: var(--mat-sys-on-surface-variant);
+}
+
+textarea {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	resize: none;
+	border: 0;
+	outline: 0;
+	padding: 0.25rem 0;
+	background: transparent;
+	color: var(--mat-sys-on-surface);
+	font: inherit;
+}
+
+.block {
+	cursor: text;
+	border-radius: 2px;
+
+	&:focus-visible {
+		outline: 2px solid var(--mat-sys-primary);
+	}
+}
+
+/* Only while typing, and out of the flow: the field keeps its height, the hint does not push the form down. */
+.hint {
+	position: absolute;
+	right: 1rem;
+	margin-top: 0.125rem;
+	pointer-events: none;
+	font-size: 0.75rem;
+	color: var(--mat-sys-on-surface-variant);
+}

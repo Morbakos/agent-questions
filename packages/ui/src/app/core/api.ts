@@ -5,6 +5,11 @@ import type {
 	AdminSessionPage,
 	AdminSessionView,
 	Answers,
+	CommentInput,
+	DocumentCommentView,
+	DocumentSendResult,
+	DocumentSummary,
+	DocumentView,
 	SessionHistory,
 	SessionSummary,
 	SessionView,
@@ -55,5 +60,37 @@ export class ApiService {
 	}
 	decline(id: string, reason: string) {
 		return firstValueFrom(this.http.post(`/api/sessions/${id}/decline`, { reason }));
+	}
+
+	/** Open documents of the user (or the closed ones), most recently updated first. */
+	listDocuments(status: "open" | "closed" = "open") {
+		return firstValueFrom(this.http.get<DocumentSummary[]>("/api/documents", { params: { status } }));
+	}
+	getDocument(id: string) {
+		return firstValueFrom(this.http.get<DocumentView>(`/api/documents/${id}`));
+	}
+	/** Stores the unsent form state; no event for the agent. Rejected with 409 once the document is closed. */
+	saveDocumentDraft(id: string, draft: Answers) {
+		return firstValueFrom(this.http.put(`/api/documents/${id}/draft`, draft));
+	}
+	/** "Send to agent": confirms every changed draft at once. 422 (error list in `details`) if one is invalid. */
+	sendDocument(id: string) {
+		return firstValueFrom(this.http.post<DocumentSendResult>(`/api/documents/${id}/send`, {}));
+	}
+	addComment(id: string, comment: CommentInput) {
+		return firstValueFrom(this.http.post<DocumentCommentView>(`/api/documents/${id}/comments`, comment));
+	}
+	setCommentResolved(id: string, commentId: string, resolved: boolean) {
+		return firstValueFrom(this.http.patch(`/api/documents/${id}/comments/${commentId}`, { resolved }));
+	}
+	closeDocument(id: string) {
+		return firstValueFrom(this.http.post(`/api/documents/${id}/close`, {}));
+	}
+	reopenDocument(id: string) {
+		return firstValueFrom(this.http.post(`/api/documents/${id}/reopen`, {}));
+	}
+	/** The document as markdown with the confirmed answers in place. */
+	exportDocument(id: string) {
+		return firstValueFrom(this.http.get(`/api/documents/${id}/export.md`, { responseType: "text" }));
 	}
 }

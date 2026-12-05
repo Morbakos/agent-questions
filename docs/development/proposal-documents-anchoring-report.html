@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1" />
+		<title>Ancrage des commentaires : prototype et recommandation</title>
+		<style>
+			:root {
+				--ok: #1b7f3b;
+				--okbg: #e6f4ea;
+				--ko: #b3261e;
+				--kobg: #fce8e6;
+				--warn: #8a5a00;
+				--warnbg: #fff4d6;
+				--ink: #1d1b20;
+				--muted: #5f5b66;
+				--line: #dcd8e0;
+				--accent: #4a3f9f;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font:
+					16px/1.6 system-ui,
+					-apple-system,
+					"Segoe UI",
+					Roboto,
+					sans-serif;
+				color: var(--ink);
+				background: #faf9fc;
+			}
+			main {
+				max-width: 1040px;
+				margin: 0 auto;
+				padding: 40px 24px 80px;
+			}
+			h1 {
+				font-size: 30px;
+				line-height: 1.2;
+				margin: 0 0 8px;
+			}
+			h2 {
+				font-size: 22px;
+				margin: 48px 0 12px;
+				padding-top: 8px;
+				border-top: 1px solid var(--line);
+			}
+			h3 {
+				font-size: 17px;
+				margin: 24px 0 6px;
+			}
+			p {
+				margin: 8px 0;
+			}
+			.lead {
+				color: var(--muted);
+				margin-bottom: 24px;
+			}
+			.reco {
+				background: #fff;
+				border: 2px solid var(--accent);
+				border-radius: 12px;
+				padding: 20px 24px;
+				margin: 24px 0;
+			}
+			.reco h2 {
+				border: 0;
+				margin: 0 0 8px;
+				padding: 0;
+				color: var(--accent);
+			}
+			.reco .fallback {
+				color: var(--muted);
+			}
+			table {
+				border-collapse: collapse;
+				width: 100%;
+				background: #fff;
+			}
+			th,
+			td {
+				border: 1px solid var(--line);
+				padding: 8px 10px;
+				text-align: left;
+				vertical-align: top;
+			}
+			thead th {
+				background: #f1eef7;
+				font-size: 14px;
+				text-align: center;
+			}
+			.matrix th[scope],
+			.matrix tbody th {
+				font-weight: 400;
+				font-size: 14px;
+				width: 34%;
+			}
+			.matrix td {
+				text-align: center;
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.matrix td small {
+				display: block;
+				font-weight: 400;
+				opacity: 0.8;
+			}
+			td.ok {
+				background: var(--okbg);
+				color: var(--ok);
+			}
+			td.ko {
+				background: var(--kobg);
+				color: var(--ko);
+			}
+			td.warn {
+				background: var(--warnbg);
+				color: var(--warn);
+			}
+			td.na {
+				color: var(--muted);
+			}
+			.legend {
+				font-size: 14px;
+				color: var(--muted);
+			}
+			.legend span {
+				display: inline-block;
+				padding: 1px 8px;
+				border-radius: 4px;
+				margin-right: 6px;
+				font-weight: 600;
+			}
+			.legend .ok {
+				background: var(--okbg);
+				color: var(--ok);
+			}
+			.legend .ko {
+				background: var(--kobg);
+				color: var(--ko);
+			}
+			.legend .warn {
+				background: var(--warnbg);
+				color: var(--warn);
+			}
+			.options {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+				gap: 16px;
+				margin-top: 12px;
+			}
+			.option {
+				background: #fff;
+				border: 1px solid var(--line);
+				border-radius: 12px;
+				padding: 16px 20px;
+			}
+			.option.chosen {
+				border: 2px solid var(--accent);
+			}
+			.option h3 {
+				margin-top: 0;
+			}
+			.option .tag {
+				font-size: 12px;
+				font-weight: 600;
+				color: var(--accent);
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+			}
+			.option ul {
+				margin: 6px 0 10px;
+				padding-left: 20px;
+			}
+			.option li {
+				margin: 3px 0;
+			}
+			.pro::marker {
+				content: "＋ ";
+				color: var(--ok);
+				font-weight: 700;
+			}
+			.con::marker {
+				content: "－ ";
+				color: var(--ko);
+				font-weight: 700;
+			}
+			.figures {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+				gap: 12px;
+				margin: 12px 0;
+			}
+			.figure {
+				background: #fff;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				padding: 12px 14px;
+			}
+			.figure b {
+				display: block;
+				font-size: 22px;
+			}
+			.figure span {
+				color: var(--muted);
+				font-size: 14px;
+			}
+			code {
+				background: #efecf5;
+				padding: 1px 5px;
+				border-radius: 4px;
+				font-size: 0.92em;
+			}
+			ol li,
+			ul li {
+				margin: 4px 0;
+			}
+			.note {
+				background: var(--warnbg);
+				border-left: 4px solid #d89b00;
+				padding: 10px 14px;
+				border-radius: 4px;
+				margin: 12px 0;
+			}
+			footer {
+				color: var(--muted);
+				font-size: 14px;
+				margin-top: 48px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Ancrage des commentaires dans le document</h1>
+			<p class="lead">
+				Prototype de sélection de texte et d'ancrage de commentaires dans du markdown rendu, avec quatre
+				approches comparées. Contexte : <code>docs/development/proposal-documents.md</code>. Tests exécutés dans
+				Chromium, avec une vraie sélection à la souris.
+			</p>
+
+			<section class="reco">
+				<h2>
+					Recommandation : D, Recogito pour l'interface, notre propre fonction pour retrouver les citations
+				</h2>
+				<p>
+					Garder <b>Recogito</b> pour ce qu'il fait bien (gérer la sélection, la tronquer autour des blocs de
+					question, surligner sans modifier le DOM), et lui brancher
+					<b>notre propre résolution de citation</b> (environ 25 lignes) par son option
+					<code>selectorReviveFn</code>. On stocke chez nous un sélecteur W3C : <code>quote</code>,
+					<code>prefix</code>, <code>suffix</code>.
+				</p>
+				<p class="fallback">
+					Repli si l'intégration Angular est pénible : <b>C, tout maison</b>. Le code de résolution est le
+					même dans les deux cas, donc choisir D n'enferme pas.
+				</p>
+			</section>
+
+			<h2>Pourquoi</h2>
+			<ol>
+				<li>
+					<b
+						>Le critère décisif est la robustesse quand l'agent réécrit le texte (S4, S6, S7), et aucune
+						bibliothèque ne la donne toute faite.</b
+					>
+					Apache Annotator la donne mais n'est plus maintenu. Recogito seul ancre sur des positions et dérive
+					sans le dire : il surligne le mauvais passage en S4 et S7. La résolution est donc du code à nous
+					dans tous les cas, et c'est aussi une décision de produit (une citation introuvable devient «
+					obsolète », jamais un commentaire collé au mauvais endroit).
+				</li>
+				<li>
+					<b>Ce que Recogito apporte reste utile et pénible à refaire :</b> les événements de sélection, la
+					troncature autour des blocs <code>not-annotatable</code> (S8), le surlignage par la
+					<i>CSS Custom Highlight API</i> qui ne touche pas au DOM (compatible avec
+					<code>[innerHTML]</code> et le nettoyage d'Angular), le repérage du clic sur un surlignage.
+				</li>
+				<li>
+					<b>Apache Annotator est écarté :</b> dépôt archivé (dernier push en juin 2024), dernière version npm
+					en novembre 2022, et son surlignage insère des balises <code>&lt;mark&gt;</code> dans le DOM, donc
+					détruites à chaque nouveau rendu du markdown.
+				</li>
+				<li>
+					<b>Compatible avec la CSP actuelle :</b> Recogito injecte une balise <code>&lt;style&gt;</code>, et
+					la politique de l'app a déjà <code>style-src 'self' 'unsafe-inline'</code> (nécessaire à Angular).
+				</li>
+			</ol>
+
+			<h2>Résultats des scénarios</h2>
+
+			<table class="matrix">
+				<thead>
+					<tr>
+						<th rowspan="2">Scénario</th>
+						<th colspan="2">A · Apache Annotator</th>
+						<th colspan="2">C · Maison</th>
+						<th colspan="2">B · Recogito seul</th>
+						<th>D · Hybride</th>
+					</tr>
+					<tr>
+						<th><span>page entière</span></th>
+						<th><span>par morceau</span></th>
+						<th><span>page entière</span></th>
+						<th><span>par morceau</span></th>
+						<th><span>natif</span></th>
+						<th><span>citation seule</span></th>
+						<th><span>hybride</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th><b>S1</b> Phrase simple, rechargée à l'identique</th>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=true'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=true'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=false'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=false'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=false'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title="selected=true anchored=undefined domMutated=false">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='selected=true anchored="is warmed at start" domMutated=false'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S2</b> Citation à cheval sur du gras, du code et un lien</th>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title="anchored=undefined">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='anchored="bold text and inline code with a link to docs"'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S3</b> Citation présente 4 fois : retrouver la 2e</th>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+						<td
+							class="ko"
+							title="expected=66 got=undefined">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title="expected=66 got=66">
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S4</b> L'agent insère du texte avant (dont un doublon de la citation)</th>
+						<td
+							class="ok"
+							title='after=" is cleared at"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='after=" is cleared at"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='after=" is cleared at"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='after=" is cleared at"'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title='after="A new sentence"'>
+							Échec
+						</td>
+						<td
+							class="ko"
+							title="after=null">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='after=" is cleared at"'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S5</b> L'agent ajoute du gras dans la citation (texte inchangé)</th>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title="anchored=undefined">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='anchored="is warmed at start"'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S6</b> L'agent corrige un mot dans la citation</th>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+						<td
+							class="warn"
+							title='anchored="The cache is cleared on shutdown" (null = shown as outdated, as designed)'>
+							Dérive silencieuse
+						</td>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+						<td
+							class="ok"
+							title="anchored=null (null = shown as outdated, as designed)">
+							Obsolète signalé
+						</td>
+					</tr>
+					<tr>
+						<th><b>S7</b> L'agent supprime le passage : ne pas s'accrocher ailleurs</th>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+						<td
+							class="ko"
+							title='anchored="The cache"@66'>
+							Faux positif
+						</td>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+						<td
+							class="ok"
+							title="anchored=null">
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S8</b> Sélection qui traverse un bloc de question</th>
+						<td
+							class="ko"
+							title='browser selected 154 chars; captured="item two about retention\n\nconst cache = new Map();\n\nQuestion 1Which st"...'>
+							Fuite
+						</td>
+						<td
+							class="ok"
+							title="browser selected 154 chars; captured=nothing">
+							Refusée
+						</td>
+						<td
+							class="ko"
+							title='browser selected 154 chars; captured="item two about retention\n\nconst cache = new Map();\n\nQuestion 1Which st"...'>
+							Fuite
+						</td>
+						<td
+							class="ok"
+							title="browser selected 154 chars; captured=nothing">
+							Refusée
+						</td>
+						<td
+							class="ok"
+							title='browser selected 154 chars; captured="item two about retention\n\nconst cache = new Map();\n\n"...'>
+							Tronquée
+						</td>
+						<td
+							class="ok"
+							title='browser selected 154 chars; captured="item two about retention\n\nconst cache = new Map();\n\n"...'>
+							Tronquée
+						</td>
+						<td
+							class="ok"
+							title="browser selected 154 chars; captured=nothing">
+							Refusée
+						</td>
+					</tr>
+					<tr>
+						<th><b>S9</b> Sélection sur deux éléments de liste</th>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title='captured="one about the cache\nitem two about retention" anchored=undefined'>
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='captured="one about the cache\nitem two about retention" anchored="one about the cache\nitem two about retention"'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S10</b> L'agent réécrit la question juste à côté de la citation</th>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+						<td
+							class="ko"
+							title="anchored=undefined">
+							Échec
+						</td>
+						<td
+							class="ok"
+							title='anchored="const cache = new Map();"'>
+							OK
+						</td>
+					</tr>
+					<tr>
+						<th><b>S11</b> Performance : 50 ancrages dans 400 paragraphes</th>
+						<td
+							class="ok"
+							title="found 50/50 in 69 ms">
+							OK<small>69 ms</small>
+						</td>
+						<td
+							class="ok"
+							title="found 50/50 in 100 ms">
+							OK<small>100 ms</small>
+						</td>
+						<td
+							class="ok"
+							title="found 50/50 in 6 ms">
+							OK<small>6 ms</small>
+						</td>
+						<td
+							class="ok"
+							title="found 50/50 in 6 ms">
+							OK<small>6 ms</small>
+						</td>
+						<td
+							class="ok"
+							title="found 50/50 in 10 ms">
+							OK<small>10 ms</small>
+						</td>
+						<td
+							class="ko"
+							title="found 0/50 in 3470 ms">
+							Échec<small>3470 ms</small>
+						</td>
+						<td
+							class="ok"
+							title="found 50/50 in 9 ms">
+							OK<small>9 ms</small>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p class="legend">
+				<span class="ok">Vert</span> comportement voulu &nbsp;<span class="warn">Jaune</span> défaut discret
+				&nbsp;<span class="ko">Rouge</span> défaut. Le survol d'une cellule donne le détail mesuré. « Obsolète
+				signalé » signifie que la citation n'est plus trouvée et que le commentaire serait affiché comme
+				obsolète : c'est le comportement prévu quand le texte cité a changé.
+			</p>
+
+			<h3>Ce que montrent les résultats</h3>
+			<ul>
+				<li>
+					<b>Recogito seul (B) dérive en silence.</b> Il ancre sur des positions de caractères : après l'ajout
+					d'une phrase avant (S4), il surligne « A new sentence » au lieu du passage ; après suppression du
+					passage (S7), il surligne un « The cache » voisin. Avec la citation seule, il ne retrouve rien du
+					tout (la colonne « citation seule » échoue partout).
+				</li>
+				<li>
+					<b>Apache et la version maison tiennent tous les cas</b> où le texte cité existe encore, y compris
+					le formatage (S2, S5) et les doublons (S3). Une citation unique est retrouvée même si ses voisins
+					ont changé (S10).
+				</li>
+				<li>
+					<b>Les blocs de question demandent un traitement explicite (S8).</b> Avec une portée « page entière
+					», Apache et la version maison laissent le texte du formulaire entrer dans la citation. Avec une
+					portée « par morceau de markdown », la sélection à cheval est refusée. Recogito la tronque tout seul
+					à l'endroit où commence la question.
+				</li>
+				<li>
+					<b>Les performances ne comptent pas :</b> 50 ancrages dans 400 paragraphes prennent de 6 à 100 ms
+					selon l'approche.
+				</li>
+				<li>
+					<b>Une correction faite pendant le test :</b> ma première version maison ancrait une citation
+					supprimée sur la phrase voisine qui avait le même préfixe (S7). La règle finale est : citation
+					unique, acceptée ; citation en plusieurs exemplaires, le contexte avant et après doit correspondre
+					au moins pour un quart. C'est un réglage qu'on ajustera à l'usage, pas une propriété d'une
+					bibliothèque.
+				</li>
+			</ul>
+
+			<h2>Les quatre approches</h2>
+			<div class="options">
+				<div class="option">
+					<span class="tag">A</span>
+					<h3>Apache Annotator</h3>
+					<ul>
+						<li class="pro">
+							Sélecteurs W3C standard, <code>describeTextQuote</code> et un détecteur de citation fiables.
+						</li>
+						<li class="pro">Aucun faux positif : il exige que le contexte corresponde (S7).</li>
+						<li class="pro">Ne stocke du contexte que si la citation est ambiguë.</li>
+						<li class="con">Dépôt archivé, dernière version npm en 2022 : plus aucun correctif.</li>
+						<li class="con">
+							Le surlignage fourni modifie le DOM (<code>&lt;mark&gt;</code>), incompatible avec un rendu
+							<code>[innerHTML]</code> refait à chaque révision.
+						</li>
+						<li class="con">125 Ko minifié, 46 Ko gzip, soit le double de Recogito.</li>
+						<li class="con">
+							Ne fournit ni interface de sélection, ni détection de clic sur un surlignage.
+						</li>
+					</ul>
+				</div>
+				<div class="option">
+					<span class="tag">B</span>
+					<h3>Recogito Text Annotator, tel quel</h3>
+					<ul>
+						<li class="pro">Maintenu (version 4.3.7, octobre 2026), licence BSD-3, 24 Ko gzip.</li>
+						<li class="pro">
+							Sélection, surlignage sans toucher au DOM, troncature autour des blocs
+							<code>not-annotatable</code>.
+						</li>
+						<li class="pro">Adaptateur W3C intégré (citation et position).</li>
+						<li class="con">
+							Retrouve les passages par leurs <b>positions</b> et ne vérifie pas la citation : dérive
+							silencieuse (S4, S6, S7).
+						</li>
+						<li class="con">Sans positions, il n'ancre rien : on ne peut pas stocker que la citation.</li>
+						<li class="con">Il faudrait corriger les positions à chaque révision du document.</li>
+					</ul>
+				</div>
+				<div class="option">
+					<span class="tag">C</span>
+					<h3>Tout maison</h3>
+					<ul>
+						<li class="pro">
+							La plus petite et la plus rapide : environ 90 lignes avec les utilitaires, 6 ms pour 50
+							ancrages.
+						</li>
+						<li class="pro">Politique d'ancrage entièrement à nous, testable en unitaire.</li>
+						<li class="pro">Aucune dépendance à surveiller.</li>
+						<li class="con">
+							Il faut écrire l'interface de sélection (bulle de commentaire), la détection de clic sur un
+							surlignage, la gestion du survol.
+						</li>
+						<li class="con">Va contre la règle « une bibliothèque d'abord » du projet, à justifier.</li>
+						<li class="con">
+							Les cas limites (sélection dans des tableaux, du code, des listes imbriquées) sont à
+							découvrir un par un.
+						</li>
+					</ul>
+				</div>
+				<div class="option chosen">
+					<span class="tag">D · recommandé</span>
+					<h3>Recogito pour l'interface + résolution maison</h3>
+					<ul>
+						<li class="pro">Passe tous les scénarios, comme l'approche maison.</li>
+						<li class="pro">
+							Garde la sélection, le surlignage sans DOM et la troncature autour des questions (S8, S10)
+							de Recogito.
+						</li>
+						<li class="pro">
+							Ce qu'on stocke est indépendant de Recogito : si on le quitte, la résolution reste, on
+							retombe sur C.
+						</li>
+						<li class="pro">24 Ko gzip, 9 ms pour 50 ancrages.</li>
+						<li class="con">
+							<code>selectorReviveFn</code> est prévu pour des formats comme le PDF et peu documenté :
+							verrouiller la version et le couvrir par un test.
+						</li>
+						<li class="con">
+							Il faut recalculer le contexte (<code>prefix</code>, <code>suffix</code>) nous-mêmes à la
+							création.
+						</li>
+						<li class="con">
+							Une sélection à cheval sur une question est refusée par notre portée « par morceau »
+							(Recogito seul la tronquerait).
+						</li>
+					</ul>
+				</div>
+			</div>
+
+			<h2>Mesures</h2>
+			<div class="figures">
+				<div class="figure"><b>46 Ko</b><span>Apache Annotator, gzip (126 Ko minifié)</span></div>
+				<div class="figure"><b>24 Ko</b><span>Recogito, gzip (68 Ko minifié)</span></div>
+				<div class="figure"><b>23 lignes</b><span>résolution maison, sans les utilitaires de plage</span></div>
+				<div class="figure"><b>6 à 100 ms</b><span>50 ancrages, 400 paragraphes</span></div>
+			</div>
+
+			<h2>Limites du prototype et risques</h2>
+			<ul>
+				<li>
+					<b>Pas encore testé dans Angular.</b> Reste à vérifier : réinitialiser Recogito après chaque rendu
+					de <code>[innerHTML]</code>, compatibilité avec <code>OnPush</code> et le mode sans zone, et la
+					bulle de commentaire en composant Material.
+				</li>
+				<li>
+					<b>Chromium seulement.</b> La <i>CSS Custom Highlight API</i> existe aussi sur Safari et Firefox
+					récents, à confirmer sur les versions que vous visez. Sans elle, Recogito peut aussi utiliser des
+					balises <code>&lt;span&gt;</code> (option <code>SPANS</code>), ce qui remet le problème du DOM
+					modifié.
+				</li>
+				<li>
+					<b>Les scénarios sont ceux que j'ai imaginés</b>, sur un document de test, pas sur un vrai ticket.
+					La règle d'ambiguïté de la version maison a été ajustée après avoir vu S7.
+				</li>
+				<li>
+					<b>Récupération d'une citation après une grosse réécriture :</b> aucune des approches ne fait de
+					correspondance approchée. Un mot corrigé dans la citation la rend obsolète (S6), ce que prévoit la
+					proposition.
+				</li>
+			</ul>
+
+			<h2>Suite proposée</h2>
+			<ol>
+				<li>
+					Second prototype dans l'UI Angular : la vraie page avec le pipe <code>markdown</code>, des blocs de
+					question entre les morceaux, une bulle de commentaire Material, et le rechargement après une
+					réécriture de section.
+				</li>
+				<li>
+					Reprendre les scénarios S1 à S10 en tests unitaires de la fonction de résolution (elle est pure,
+					donc testable sans navigateur).
+				</li>
+				<li>Puis la phase 1 côté serveur (types partagés, migration, outils MCP).</li>
+			</ol>
+
+			<footer>
+				Prototype jetable, hors du dépôt : <code>scratchpad/proto</code> (<code>app.ts</code>,
+				<code>run.mjs</code>, <code>results.json</code>). Versions testées : Recogito 4.3.7, Apache Annotator
+				0.2.0, marked 15, Chromium 1254.
+			</footer>
+		</main>
+	</body>
+</html>

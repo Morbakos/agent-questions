@@ -35,8 +35,8 @@ export interface AppConfig {
 	/** Directory of the built UI (the one holding `index.html`), served as static files. */
 	uiDir: string;
 	/**
-	 * Default wait of a tool call before answering "pending". In seconds, 0 to 3600; 0 means the call never blocks
-	 * unless the agent passes `wait_seconds`.
+	 * Default wait of a tool call before answering "pending". In seconds, 0 to 3600 (45 by default); 0 means the
+	 * call never blocks unless the agent passes `wait_seconds`.
 	 */
 	defaultWaitSeconds: number;
 	/** Does not open the browser automatically. */
@@ -126,8 +126,15 @@ function parseOrigins(env: NodeJS.ProcessEnv): string[] {
 	return origins;
 }
 
+/**
+ * Default wait of a tool call. Short enough to stay under the usual client tool timeouts (60 s for Codex), long enough
+ * that the agent comes back for the answers only a few times a minute: it is told to call `get_answers` again until
+ * the session closes, so the user never has to say "I answered".
+ */
+const DEFAULT_WAIT_SECONDS = 45;
+
 function parseWaitSeconds(env: NodeJS.ProcessEnv): number {
-	const value = Number(env.AQ_WAIT_SECONDS ?? 0);
+	const value = Number(env.AQ_WAIT_SECONDS ?? DEFAULT_WAIT_SECONDS);
 	if (!Number.isInteger(value) || value < 0 || value > 3600) {
 		throw new ConfigError("AQ_WAIT_SECONDS must be an integer between 0 and 3600.");
 	}

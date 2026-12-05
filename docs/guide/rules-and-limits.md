@@ -14,7 +14,7 @@ come from `packages/shared/src/schema.ts` and `packages/shared/src/limits.ts`; t
 | RG-S-05 | A question list has 1 to 30 questions, with unique ids.                                                           |
 | RG-S-06 | A `single` or `multi` question has 2 to 20 options with unique ids. A `text` question needs none.                 |
 | RG-S-07 | A question id is snake_case: `^[a-z0-9_]{1,64}$`.                                                                 |
-| RG-S-08 | A title is at most 120 characters. Default: "Questions de l'agent".                                              |
+| RG-S-08 | A title is at most 120 characters. Default: "Agent questions".                                              |
 
 ## Resuming without duplicates
 
@@ -24,7 +24,7 @@ come from `packages/shared/src/schema.ts` and `packages/shared/src/limits.ts`; t
 | RG-R-02 | Lookup and creation are atomic: two identical simultaneous calls create one session.                                                         |
 | RG-R-03 | With a `session_id`, `ask_user` resumes that session without comparing questions. An unknown `session_id` is an error (404).                 |
 | RG-R-04 | Changing the title or any content of a question changes the fingerprint: a new session is created.                                           |
-| RG-R-05 | A session is "delivered" when `ask_user`, `get_answers` or `update_questions` returns its answers or its refusal to the agent. Asking the same questions afterwards creates a new session. |
+| RG-R-05 | A session is "delivered" when `ask_user`, `get_answers`, `update_questions` or `remove_questions` returns its answers or its refusal to the agent. Asking the same questions afterwards creates a new session. |
 
 ## Answers and drafts
 
@@ -32,27 +32,30 @@ come from `packages/shared/src/schema.ts` and `packages/shared/src/limits.ts`; t
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | RG-A-01 | A question is **required** by default. An optional question may stay unanswered.                                                            |
 | RG-A-02 | A `text` question is answered when its text is not blank.                                                                                   |
-| RG-A-03 | A choice question is answered when an option is picked, or when "Autre" is allowed and its text is not blank.                               |
+| RG-A-03 | A choice question is answered when an option is picked, or when "Other" is allowed and its text is not blank.                               |
 | RG-A-04 | The server refuses (422, with the list of problems) a missing required answer, an unknown option, several options for a `single` question, an answer to an unknown question, a note on an option that is not picked, and notes on a question with `allow_notes: false`. |
-| RG-A-05 | "Autre" is offered by default on choice questions. With `allow_other: false` its text no longer counts toward "answered".                   |
+| RG-A-05 | "Other" is offered by default on choice questions. With `allow_other: false` its text no longer counts toward "answered".                   |
 | RG-A-06 | The UI saves the draft 600 ms after the last keystroke. Only a pending session accepts a draft.                                             |
 | RG-A-07 | Answer text: at most 50,000 characters. Note: 5,000. Refusal reason: 2,000.                                                                 |
-| RG-A-08 | A decline needs no reason (default: empty). The agent then receives a default reason, "L'utilisateur a choisi de ne pas répondre.".         |
+| RG-A-08 | A decline needs no reason (default: empty). The agent then receives a default reason, "The user chose not to answer.".                      |
 
 ## Edits by the agent
 
 | Id      | Rule                                                                                                                              |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| RG-M-01 | `update_questions` only works on a pending session; otherwise it fails with a conflict (409) and the agent must call `get_answers`. |
-| RG-M-02 | The new list replaces the old one entirely. The fingerprint is recomputed and `revision` increases by 1.                          |
-| RG-M-03 | The draft is kept for questions whose id remains, minus options that disappeared.                                                 |
+| RG-M-01 | `update_questions` and `remove_questions` only work on a pending session; otherwise they fail with a conflict (409) and the agent must call `get_answers`. |
+| RG-M-02 | `update_questions` adds new questions (at the end, or after `after_id`) and replaces existing ones by id; it never removes one. `remove_questions` removes the given ids. Each edit recomputes the fingerprint and increases `revision` by 1. |
+| RG-M-03 | The draft is kept for questions whose id remains, minus options that disappeared; it is dropped for removed questions.            |
 | RG-M-04 | The UI never replaces the form without the user's consent and suspends sending until the new version is shown.                    |
+| RG-M-05 | A session keeps at least one and at most 30 questions. Removing an unknown id, or every question, is refused (400).                |
+| RG-M-06 | With `expected_revision`, an edit based on an older revision is refused (409); the agent calls `get_session` and retries.        |
+| RG-M-07 | `get_session` never returns the user's draft or answers.                                                                          |
 
 ## Waiting
 
 | Id      | Rule                                                                                                                              |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| RG-W-01 | Waiting is chosen per call with `wait_seconds` (0 to 3600). Without it, the server default applies (`AQ_WAIT_SECONDS`, `0`).      |
+| RG-W-01 | Waiting is chosen per call with `wait_seconds` (0 to 3600). Without it, the server default applies (`AQ_WAIT_SECONDS`, `45`).     |
 | RG-W-02 | With 0, the call returns `pending` at once.                                                                                       |
 | RG-W-03 | A wait ends on answer, decline, timeout, the client dropping the call, or server shutdown. The agent then gets the current state. |
 | RG-W-04 | The agent is not notified of a late answer. Answers are kept and fetched with `get_answers`.                                      |
@@ -72,7 +75,7 @@ come from `packages/shared/src/schema.ts` and `packages/shared/src/limits.ts`; t
 | RG-C-08 | 10 failed sign-ins in 15 minutes, per username or per address, block sign-in (429). The counter is in memory: a restart resets it. |
 | RG-C-09 | A sign-in session lasts at most 7 days and 1 day without activity.                                                                |
 | RG-C-10 | An API token is shown once, expires after one year, has a name of 1 to 60 characters, and a user has at most 20.                  |
-| RG-C-11 | An API token opens only `/mcp`.                                                                                                   |
+| RG-C-11 | An API token opens only `/api/mcp`.                                                                                                   |
 | RG-C-12 | An admin views all sessions read-only. Each read is logged.                                                                       |
 
 ## Browser

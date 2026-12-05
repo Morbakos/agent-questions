@@ -7,11 +7,11 @@ server from starting and the error (`Invalid configuration: ...`) names the vari
 | Aspect             | `local`                                         | `server`                                                   |
 | ------------------ | ----------------------------------------------- | ---------------------------------------------------------- |
 | Intended for       | One user on their own machine                   | Several users over a network                               |
-| Authentication     | None: one fixed implicit user                   | Accounts, passwords, session cookie, API tokens for `/mcp` |
+| Authentication     | None: one fixed implicit user                   | Accounts, passwords, session cookie, API tokens for `/api/mcp` |
 | Bind address       | Loopback only (`127.0.0.1`, `::1`, `localhost`) | Any (`AQ_BIND_HOST`)                                       |
 | Browser auto-open  | Yes, unless `AQ_NO_OPEN=1`                      | Never                                                      |
 | Required variables | None                                            | `AQ_PUBLIC_URL` (HTTPS), `AQ_DATA_DIR`                     |
-| `/mcp` access      | Open to whoever can reach the port              | `Authorization: Bearer aq_...` API token                   |
+| `/api/mcp` access      | Open to whoever can reach the port              | `Authorization: Bearer aq_...` API token                   |
 
 ## Local profile
 
@@ -56,7 +56,7 @@ administrator:
 - Username: `AQ_ADMIN_USERNAME`, default `admin`. 3 to 40 characters: letters, digits, `.`, `-`, `_`, starting with a
   letter or digit.
 - Password: `AQ_ADMIN_PASSWORD` (10 to 200 characters). If unset, a random password is generated and printed **once**
-  in the startup logs, at `warn` level: `Compte administrateur créé : identifiant « admin », mot de passe « ... »`.
+  in the startup logs, at `warn` level: `Administrator account created: username "admin", password "..."`.
   Only its hash is stored. Change it after the first sign-in.
 
 Both variables are ignored once any account exists. `AQ_ADMIN_USERNAME` is still format-checked at every start.

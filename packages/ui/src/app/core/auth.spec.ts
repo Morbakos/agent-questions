@@ -42,13 +42,13 @@ describe("UI authentication", () => {
 			expect(router.navigate).toHaveBeenCalledWith(["/login"], {});
 
 			vi.mocked(router.navigate).mockClear();
-			client.post("/auth/login", {}).subscribe({ error: () => undefined });
-			http.expectOne("/auth/login").flush({}, { status: 401, statusText: "Unauthorized" });
-			client.get("/auth/invitations/abc").subscribe({ error: () => undefined });
-			http.expectOne("/auth/invitations/abc").flush({}, { status: 401, statusText: "Unauthorized" });
-			// /auth/me answers 401 without a session: a normal response at startup, not an expiry.
-			client.get("/auth/me").subscribe({ error: () => undefined });
-			http.expectOne("/auth/me").flush({}, { status: 401, statusText: "Unauthorized" });
+			client.post("/api/auth/login", {}).subscribe({ error: () => undefined });
+			http.expectOne("/api/auth/login").flush({}, { status: 401, statusText: "Unauthorized" });
+			client.get("/api/auth/invitations/abc").subscribe({ error: () => undefined });
+			http.expectOne("/api/auth/invitations/abc").flush({}, { status: 401, statusText: "Unauthorized" });
+			// /api/auth/me answers 401 without a session: a normal response at startup, not an expiry.
+			client.get("/api/auth/me").subscribe({ error: () => undefined });
+			http.expectOne("/api/auth/me").flush({}, { status: 401, statusText: "Unauthorized" });
 			expect(router.navigate).not.toHaveBeenCalled();
 		});
 
@@ -63,9 +63,9 @@ describe("UI authentication", () => {
 
 		it("does not redirect to sign-in on a 401 from a protocol-relative URL", () => {
 			TestBed.inject(HttpClient)
-				.get("//autre.example/api")
+				.get("//other.example/api")
 				.subscribe({ error: () => undefined });
-			http.expectOne("//autre.example/api").flush({}, { status: 401, statusText: "Unauthorized" });
+			http.expectOne("//other.example/api").flush({}, { status: 401, statusText: "Unauthorized" });
 			expect(router.navigate).not.toHaveBeenCalled();
 		});
 
@@ -82,41 +82,41 @@ describe("UI authentication", () => {
 		it("loads the identity, and tells the local profile, member and admin apart", async () => {
 			const auth = TestBed.inject(AuthService);
 			const load = auth.load();
-			http.expectOne("/auth/me").flush(local);
+			http.expectOne("/api/auth/me").flush(local);
 			await load;
 			expect(auth.isServer()).toBe(false);
 			expect(auth.isAdmin()).toBe(false);
 
 			const member = auth.load();
-			http.expectOne("/auth/me").flush(server("member"));
+			http.expectOne("/api/auth/me").flush(server("member"));
 			await member;
 			expect(auth.isServer()).toBe(true);
 			expect(auth.isAdmin()).toBe(false);
 
 			const admin = auth.load();
-			http.expectOne("/auth/me").flush(server("admin"));
+			http.expectOne("/api/auth/me").flush(server("admin"));
 			await admin;
 			expect(auth.isAdmin()).toBe(true);
 		});
 
 		it("signs in then loads the identity", async () => {
 			const auth = TestBed.inject(AuthService);
-			const done = auth.login("alice", "mot-de-passe-long");
-			const request = http.expectOne("/auth/login");
-			expect(request.request.body).toEqual({ username: "alice", password: "mot-de-passe-long" });
+			const done = auth.login("alice", "long-password");
+			const request = http.expectOne("/api/auth/login");
+			expect(request.request.body).toEqual({ username: "alice", password: "long-password" });
 			request.flush({ ok: true });
 			await Promise.resolve();
-			http.expectOne("/auth/me").flush(server("member"));
+			http.expectOne("/api/auth/me").flush(server("member"));
 			await done;
 			expect(auth.me()?.username).toBe("alice");
 		});
 
 		it("opens the session by accepting an invitation", async () => {
 			const auth = TestBed.inject(AuthService);
-			const done = auth.acceptInvitation("jeton/spécial", "mot-de-passe-long");
-			http.expectOne("/auth/invitations/jeton%2Fsp%C3%A9cial").flush({ ok: true });
+			const done = auth.acceptInvitation("token/süper", "long-password");
+			http.expectOne("/api/auth/invitations/token%2Fs%C3%BCper").flush({ ok: true });
 			await Promise.resolve();
-			http.expectOne("/auth/me").flush(server("member"));
+			http.expectOne("/api/auth/me").flush(server("member"));
 			await done;
 			expect(auth.isServer()).toBe(true);
 		});
@@ -125,7 +125,7 @@ describe("UI authentication", () => {
 			const auth = TestBed.inject(AuthService);
 			auth.me.set(server("member"));
 			const done = auth.logout();
-			http.expectOne("/auth/logout").flush({ ok: true });
+			http.expectOne("/api/auth/logout").flush({ ok: true });
 			await done;
 			expect(auth.me()).toBeNull();
 			expect(router.navigateByUrl).toHaveBeenCalledWith("/login");
@@ -146,11 +146,44 @@ describe("UI authentication", () => {
 			expect(String(await run(adminGuard))).toBe("/");
 		});
 
+		it("loads the identity before deciding when used as canMatch on a hard reload", async () => {
+			const auth = TestBed.inject(AuthService);
+			const asCanMatch = () =>
+				runInInjectionContext(TestBed.inject(Injector), () =>
+					adminGuard({} as never, [] as never),
+				) as Promise<unknown>;
+			const admin = asCanMatch();
+			await Promise.resolve();
+			http.expectOne("/api/auth/me").flush(server("admin"));
+			expect(await admin).toBe(true);
+			expect(auth.isAdmin()).toBe(true);
+
+			// No session: the identity stays unknown, so the visitor goes to sign-in, remembering the requested page.
+			auth.me.set(null);
+			Object.defineProperty(router, "currentNavigation", {
+				value: () => ({ extractedUrl: router.parseUrl("/admin/sessions?page=2") }),
+			});
+			const anonymous = asCanMatch();
+			await Promise.resolve();
+			http.expectOne("/api/auth/me").flush({}, { status: 401, statusText: "Unauthorized" });
+			expect(String(await anonymous)).toBe("/login?returnUrl=%2Fadmin%2Fsessions%3Fpage%3D2");
+		});
+
+		it("sends a signed-in member home, not to sign-in", async () => {
+			const auth = TestBed.inject(AuthService);
+			auth.me.set(server("member"));
+			Object.defineProperty(router, "currentNavigation", {
+				value: () => ({ extractedUrl: router.parseUrl("/admin/users") }),
+			});
+			expect(String(await run(adminGuard))).toBe("/");
+			expect(String(await run(serverGuard))).toBe("true");
+		});
+
 		it("offers the account and tokens only in the server profile, loading the identity if needed", async () => {
 			const auth = TestBed.inject(AuthService);
 			const pending = run(serverGuard);
 			await Promise.resolve();
-			http.expectOne("/auth/me").flush(local);
+			http.expectOne("/api/auth/me").flush(local);
 			expect(String(await pending)).toBe("/");
 			auth.me.set(server("member"));
 			expect(await run(serverGuard)).toBe(true);

@@ -5,7 +5,7 @@ import { adminGuard, serverGuard } from "./core/auth";
 export const routes: Routes = [
 	{
 		path: "",
-		title: "Questions de l'agent",
+		title: "Agent questions",
 		loadComponent: () => import("./features/home/home").then((m) => m.HomeComponent),
 	},
 	{
@@ -15,37 +15,31 @@ export const routes: Routes = [
 	},
 	{
 		path: "login",
-		title: "Connexion",
-		loadComponent: () => import("./features/auth/login").then((m) => m.LoginComponent),
+		title: "Sign in",
+		loadComponent: () => import("./features/auth/login/login").then((m) => m.LoginComponent),
 	},
 	{
 		path: "invite/:token",
 		title: "Invitation",
-		loadComponent: () => import("./features/auth/invite").then((m) => m.InviteComponent),
+		loadComponent: () => import("./features/auth/invite/invite").then((m) => m.InviteComponent),
 	},
 	{
 		path: "account",
-		title: "Mon compte",
+		title: "My account",
 		canActivate: [serverGuard],
 		loadComponent: () => import("./features/account/account").then((m) => m.AccountComponent),
 	},
 	{
-		path: "admin/users",
-		title: "Utilisateurs",
-		canActivate: [adminGuard],
-		loadComponent: () => import("./features/admin/users").then((m) => m.UsersComponent),
+		// `canMatch`, not `canActivate`: for a non-admin (or the local profile) the route does not match, so the
+		// administration chunk is never downloaded and the visitor is sent back to the home page.
+		path: "admin",
+		canMatch: [adminGuard],
+		loadChildren: () => import("./features/admin/admin.routes").then((m) => m.ADMIN_ROUTES),
 	},
 	{
-		path: "admin/sessions",
-		title: "Sessions des utilisateurs",
-		canActivate: [adminGuard],
-		loadComponent: () => import("./features/admin/sessions").then((m) => m.AdminSessionsComponent),
-	},
-	{
-		path: "admin/sessions/:id",
-		title: "Session d'un utilisateur",
-		canActivate: [adminGuard],
-		loadComponent: () => import("./features/admin/session-detail").then((m) => m.AdminSessionDetailComponent),
+		path: "d/:id",
+		title: "Document",
+		loadComponent: () => import("./features/document/document").then((m) => m.DocumentComponent),
 	},
 	{ path: "**", redirectTo: "" },
 ];

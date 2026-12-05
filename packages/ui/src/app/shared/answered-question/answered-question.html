@@ -1,0 +1,44 @@
+<section
+	class="q"
+	[id]="'q-' + question().id">
+	@if (question().header) {
+		<h2 class="q-head">{{ question().header }}</h2>
+	}
+	<div
+		class="md q-prompt"
+		[innerHTML]="question().prompt | markdown"></div>
+
+	@if (question().context_markdown) {
+		<mat-expansion-panel class="q-context mat-elevation-z0">
+			<mat-expansion-panel-header>
+				<mat-panel-title>Context</mat-panel-title>
+			</mat-expansion-panel-header>
+			<div
+				class="md"
+				[innerHTML]="question().context_markdown | markdown"></div>
+		</mat-expansion-panel>
+	}
+
+	@if (showAnswer()) {
+		<div class="answer">
+			@for (option of chosen(); track option.id) {
+				<div class="chosen">
+					<p class="chosen-label"><span aria-hidden="true">✓ </span>{{ option.label }}</p>
+					@if (option.note) {
+						<div
+							class="md a-text"
+							[innerHTML]="option.note | markdown"></div>
+					}
+				</div>
+			}
+			@if (answer()?.text) {
+				<div
+					class="md a-text"
+					[innerHTML]="answer()?.text | markdown"></div>
+			}
+			@if (chosen().length === 0 && !answer()?.text) {
+				<p class="muted">No answer.</p>
+			}
+		</div>
+	}
+</section>

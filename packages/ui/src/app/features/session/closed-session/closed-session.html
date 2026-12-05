@@ -1,0 +1,26 @@
+<div class="layout">
+	<header class="head">
+		<a
+			mat-button
+			routerLink="/"
+			>← Back to the list</a
+		>
+		<h1>{{ session().title }}</h1>
+	</header>
+	@if (session().status === "declined") {
+		<p
+			class="notice"
+			role="status">
+			You declined to answer
+			@if (session().declineReason) {
+				: {{ session().declineReason }}
+			}
+		</p>
+	}
+	@for (q of session().questions; track q.id) {
+		<app-answered-question
+			[question]="q"
+			[answer]="session().answers?.[q.id]"
+			[showAnswer]="session().status === 'answered'" />
+	}
+</div>

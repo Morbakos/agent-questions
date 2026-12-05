@@ -1,0 +1,51 @@
+:host {
+	display: block;
+}
+
+.outline {
+	padding: 1.25rem 0.75rem;
+}
+
+.progress {
+	margin: 0 0.75rem 0.5rem;
+	font-size: 0.8rem;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+mat-progress-bar {
+	margin: 0 0.75rem 1rem;
+	width: auto;
+	border-radius: 4px;
+}
+
+.outline-link {
+	--mat-list-list-item-container-shape: 999px;
+}
+
+.outline-title {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+// Round marker: the question number, replaced by a check once answered.
+.idx {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 50%;
+	font-size: 0.75rem;
+	font-weight: 600;
+	background: var(--mat-sys-surface-container-highest);
+	color: var(--muted);
+}
+
+.outline-link.done .idx {
+	background: var(--ok);
+	color: var(--paper);
+}

@@ -30,14 +30,6 @@
 	flex: 1 1 14rem;
 }
 
-.panel {
-	padding: 0.9rem 1rem;
-	border: 1px solid var(--rule);
-	border-left: 3px solid var(--accent);
-	border-radius: 6px;
-	background: var(--surface);
-}
-
 .secret {
 	display: block;
 	padding: 0.5rem 0.7rem;
@@ -48,33 +40,8 @@
 	background: var(--bg, var(--surface));
 }
 
-.plain-list {
-	display: flex;
-	flex-direction: column;
-	gap: 0.6rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
 .table-wrap {
 	overflow-x: auto;
-}
-
-.table {
-	width: 100%;
-	border-collapse: collapse;
-
-	th,
-	td {
-		padding: 0.5rem 0.6rem;
-		text-align: left;
-		border-bottom: 1px solid var(--rule);
-	}
-
-	.actions {
-		align-items: center;
-	}
 }
 
 .visually-hidden {

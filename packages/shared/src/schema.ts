@@ -8,7 +8,7 @@ export const OptionSchema = z.object({
 	recommended: z
 		.boolean()
 		.optional()
-		.describe("Mark the option(s) you recommend: shown with a 'Recommandé' badge. Not preselected."),
+		.describe("Mark the option(s) you recommend: shown with a 'Recommended' badge. Not preselected."),
 });
 
 /**
@@ -19,10 +19,16 @@ export const QuestionSchema = z
 	.object({
 		id: z
 			.string()
-			.regex(/^[a-z0-9_]{1,64}$/, "snake_case attendu")
+			.regex(/^[a-z0-9_]{1,64}$/, "snake_case expected")
 			.describe("Stable identifier (snake_case), used to map answers"),
 		header: z.string().max(60).optional().describe("Short label shown in the outline"),
-		prompt: z.string().min(1).max(20_000).describe("The question itself (markdown)"),
+		prompt: z
+			.string()
+			.min(1)
+			.max(20_000)
+			.describe(
+				"The question itself (markdown). Keep it short and easy to scan: a sentence or two, then a list or short paragraphs, never one long paragraph. Write several proposals or points as a markdown list (one per line), and move code, long details and rationale to context_markdown.",
+			),
 		context_markdown: z
 			.string()
 			.max(200_000)
@@ -34,7 +40,7 @@ export const QuestionSchema = z
 			.boolean()
 			.optional()
 			.describe(
-				"Adds a free-text 'Autre' field to single/multi questions. Defaults to true: pass false to remove it.",
+				"Adds a free-text 'Other' field to single/multi questions. Defaults to true: pass false to remove it.",
 			),
 		allow_notes: z
 			.boolean()
@@ -66,7 +72,7 @@ export type Question = z.infer<typeof QuestionSchema>;
 
 /**
  * The user's answer to one question. `selected` holds option ids (empty for `text`), `text` is the free text (the
- * `text` answer itself, or the "Autre" field). `notes` is keyed by selected option id.
+ * `text` answer itself, or the "Other" field). `notes` is keyed by selected option id.
  */
 export const AnswerSchema = z.object({
 	selected: z.array(z.string()).max(50).default([]),
@@ -84,3 +90,13 @@ export type Option = z.infer<typeof OptionSchema>;
 /** Body of a refusal: the user declines to answer, with an optional reason relayed to the agent. */
 export const DeclineSchema = z.object({ reason: z.string().max(2000).default("") });
 export type QuestionType = Question["type"];
+
+/** Body of a new comment on a quoted passage of a document (W3C text quote: the quote and a little context). */
+export const CommentInputSchema = z.object({
+	sectionId: z.string().min(1).max(64),
+	quote: z.string().min(1).max(2000),
+	prefix: z.string().max(200).default(""),
+	suffix: z.string().max(200).default(""),
+	text: z.string().min(1).max(5000),
+});
+export type CommentInput = z.infer<typeof CommentInputSchema>;

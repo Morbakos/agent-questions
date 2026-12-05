@@ -1,0 +1,70 @@
+<mat-toolbar class="top">
+	<a
+		routerLink="/"
+		class="brand"
+		>Agent questions</a
+	>
+	<span class="side">
+		<button
+			type="button"
+			mat-button
+			[attr.aria-label]="'Theme: ' + theme.label() + ' (click to change)'"
+			(click)="theme.next()">
+			Theme: {{ theme.label() }}
+		</button>
+		@if (auth.isServer()) {
+			<nav
+				class="user"
+				aria-label="Account">
+				@if (auth.isAdmin()) {
+					<a
+						mat-button
+						routerLink="/admin/sessions"
+						>Sessions</a
+					>
+					<a
+						mat-button
+						routerLink="/admin/users"
+						>Users</a
+					>
+				}
+				<a
+					mat-button
+					routerLink="/account"
+					>{{ auth.me()?.username }}</a
+				>
+				<button
+					type="button"
+					mat-button
+					(click)="auth.logout()">
+					Sign out
+				</button>
+			</nav>
+		}
+	</span>
+</mat-toolbar>
+@if (live.offer(); as offer) {
+	<mat-card
+		class="toast"
+		appearance="outlined"
+		role="status">
+		<mat-card-content>
+			New questions: <strong>{{ offer.title }}</strong>
+		</mat-card-content>
+		<mat-card-actions>
+			<button
+				type="button"
+				mat-flat-button
+				(click)="live.open()">
+				Go there
+			</button>
+			<button
+				type="button"
+				mat-button
+				(click)="live.dismiss()">
+				Dismiss
+			</button>
+		</mat-card-actions>
+	</mat-card>
+}
+<router-outlet />

@@ -58,7 +58,7 @@ describe("Host / Origin guard and health", () => {
 		await other.getHttpAdapter().getInstance().ready();
 		try {
 			const call = (headers: Record<string, string>) =>
-				other.getHttpAdapter().getInstance().inject({ method: "GET", url: "/health", headers });
+				other.getHttpAdapter().getInstance().inject({ method: "GET", url: "/api/health", headers });
 			expect(
 				(await call({ host: "questions.example.com", origin: "https://questions.example.com" })).statusCode,
 			).toBe(200);
@@ -84,21 +84,21 @@ describe("Host / Origin guard and health", () => {
 	it("answers the CORS preflight", async () => {
 		const response = await inject({
 			method: "OPTIONS",
-			url: "/mcp",
+			url: "/api/mcp",
 			headers: { origin: "http://127.0.0.1:4317", "access-control-request-method": "POST" },
 		});
 		expect(response.statusCode).toBe(204);
 	});
 
 	it("exposes /health", async () => {
-		const response = await inject({ method: "GET", url: "/health" });
+		const response = await inject({ method: "GET", url: "/api/health" });
 		expect(response.statusCode).toBe(200);
 		expect(response.json()).toMatchObject({ status: "ok", info: { database: { status: "up" } } });
 	});
 
 	it("answers 503 on /health when the database is closed", async () => {
 		await app.get(MikroORM).close();
-		const response = await inject({ method: "GET", url: "/health" });
+		const response = await inject({ method: "GET", url: "/api/health" });
 		expect(response.statusCode).toBe(503);
 		expect(response.json()).toMatchObject({ status: "error", error: { database: { status: "down" } } });
 	});
@@ -112,13 +112,13 @@ describe("UI API", () => {
 	});
 
 	it("lists the history and rejects an invalid cursor", async () => {
-		const session = (await store.findOrCreate(LOCAL_USER_ID, { title: "Fermée", questions: [textQuestion()] }))
+		const session = (await store.findOrCreate(LOCAL_USER_ID, { title: "Closed", questions: [textQuestion()] }))
 			.session;
 		await store.decline(LOCAL_USER_ID, session.id, "non");
 		const response = await inject({ method: "GET", url: "/api/sessions/history" });
 		expect(response.json()).toMatchObject({
 			nextBefore: null,
-			items: [expect.objectContaining({ id: session.id, title: "Fermée", status: "declined" })],
+			items: [expect.objectContaining({ id: session.id, title: "Closed", status: "declined" })],
 		});
 		expect((await inject({ method: "GET", url: "/api/sessions/history?before=abc" })).statusCode).toBe(400);
 		expect((await inject({ method: "GET", url: "/api/sessions/history?before=42" })).statusCode).toBe(400);
@@ -176,7 +176,9 @@ describe("UI API", () => {
 				questions: [textQuestion({ id: "autre" })],
 			})
 		).session;
-		await store.updateQuestions(LOCAL_USER_ID, open.id, undefined, [textQuestion()]);
+		await store.updateQuestions(LOCAL_USER_ID, open.id, {
+			questions: [textQuestion({ id: "autre", prompt: "Modifiée" })],
+		});
 		expect((await inject({ method: "GET", url: `/api/sessions/${open.id}` })).json().revision).toBe(1);
 	});
 });
@@ -198,7 +200,7 @@ describe("UI SSE events", () => {
 						response.on("data", (chunk: string) => {
 							received += chunk;
 							// Announces once the connection is confirmed, then stops as soon as the event has arrived.
-							if (!announced && received.includes(": connecté")) {
+							if (!announced && received.includes(": connected")) {
 								announced = true;
 								hub.announce(LOCAL_USER_ID, { id: "s1", title: "Titre" });
 							} else if (received.includes("event: new-session")) {
@@ -210,7 +212,7 @@ describe("UI SSE events", () => {
 				);
 			});
 			expect(contentType).toContain("text/event-stream");
-			expect(received).toContain(": connecté");
+			expect(received).toContain(": connected");
 			expect(received).toContain("event: new-session");
 			expect(received).toContain('"sessionId":"s1"');
 		} finally {

@@ -1,69 +1,27 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from "@angular/core";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCardModule } from "@angular/material/card";
+import { MatToolbarModule } from "@angular/material/toolbar";
 import { RouterLink, RouterOutlet } from "@angular/router";
 import { AuthService } from "./core/auth";
 import { LiveService } from "./core/live";
+import { ThemeService } from "./core/theme";
+import { LinkGuard } from "./shared/link-guard/link-guard";
 
 @Component({
 	selector: "app-root",
-	imports: [RouterOutlet, RouterLink],
+	imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatCardModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styleUrl: "./app.scss",
-	template: `
-		<header class="top">
-			<a
-				routerLink="/"
-				class="brand"
-				>Questions de l'agent</a
-			>
-			@if (auth.isServer()) {
-				<nav
-					class="user"
-					aria-label="Compte">
-					@if (auth.isAdmin()) {
-						<a routerLink="/admin/sessions">Sessions</a>
-						<a routerLink="/admin/users">Utilisateurs</a>
-					}
-					<a routerLink="/account">{{ auth.me()?.username }}</a>
-					<button
-						type="button"
-						class="btn quiet"
-						(click)="auth.logout()">
-						Se déconnecter
-					</button>
-				</nav>
-			}
-		</header>
-		@if (live.offer(); as offer) {
-			<div
-				class="toast"
-				role="status">
-				<span
-					>Nouvelles questions : <strong>{{ offer.title }}</strong></span
-				>
-				<span class="toast-actions">
-					<button
-						type="button"
-						class="btn primary"
-						(click)="live.open()">
-						Y aller
-					</button>
-					<button
-						type="button"
-						class="btn quiet"
-						(click)="live.dismiss()">
-						Ignorer
-					</button>
-				</span>
-			</div>
-		}
-		<router-outlet />
-	`,
+	templateUrl: "./app.html",
 })
 export class App {
 	protected readonly live = inject(LiveService);
 	protected readonly auth = inject(AuthService);
+	protected readonly theme = inject(ThemeService);
 
 	constructor() {
+		inject(LinkGuard).start();
 		void this.auth.load();
 		// The event stream requires an identified user: it follows the identity (opened on sign-in, closed on sign-out).
 		effect(() => {

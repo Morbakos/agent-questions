@@ -51,10 +51,33 @@ afterEach(async () => {
 const questions = [singleQuestion(), textQuestion()];
 
 describe("MCP protocol negotiation and tools/list", () => {
-	it("exposes the three tools on the modern MCP revision", async () => {
+	it("exposes the tools on the modern MCP revision", async () => {
 		expect(client.getProtocolEra()).toBe("modern");
 		const { tools } = await client.listTools();
-		expect(tools.map((tool) => tool.name).sort()).toEqual(["ask_user", "get_answers", "update_questions"]);
+		expect(tools.map((tool) => tool.name).sort()).toEqual([
+			"ask_user",
+			"close_document",
+			"create_document",
+			"get_answers",
+			"get_document",
+			"get_session",
+			"remove_questions",
+			"remove_sections",
+			"reopen_document",
+			"reply_to_comment",
+			"update_document",
+			"update_questions",
+			"wait_for_changes",
+		]);
+	});
+
+	it("marks only remove_questions as destructive and get_session as read-only", async () => {
+		const { tools } = await client.listTools();
+		const hints = Object.fromEntries(tools.map(({ name, annotations }) => [name, annotations]));
+		expect(hints.remove_questions?.destructiveHint).toBe(true);
+		expect(hints.update_questions?.destructiveHint).toBe(false);
+		expect(hints.get_session?.readOnlyHint).toBe(true);
+		expect(hints.ask_user?.destructiveHint).toBe(false);
 	});
 
 	it("asks the agent to give the UI address when noOpen is on", async () => {
@@ -124,6 +147,13 @@ describe("ask_user", () => {
 		expect(tools.find((tool) => tool.name === "ask_user")?.description).toContain("background task");
 	});
 
+	it("a pending result tells the agent to call get_answers again instead of waiting for the user to say so", async () => {
+		const { json } = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		expect(json.status).toBe("pending");
+		expect(String(json.message)).toContain("call get_answers with this session_id straight away");
+		expect(String(json.message)).toContain("Do not stop and wait for the user to tell you they have answered");
+	});
+
 	it("tells the agent not to use it to get a plan approved", async () => {
 		const { tools } = await client.listTools();
 		expect(tools.find((tool) => tool.name === "ask_user")?.description).toContain(
@@ -137,13 +167,13 @@ describe("ask_user", () => {
 		const session = (await store.listOpen(LOCAL_USER_ID))[0]!;
 		await store.submit(LOCAL_USER_ID, session.id, {
 			choix: { selected: ["b"], text: "" },
-			libre: { selected: [], text: "parce que" },
+			libre: { selected: [], text: "because" },
 		});
 		const { json } = await pending;
 		expect(json.status).toBe("answered");
 		expect(json.answers).toEqual([
 			{ question_id: "choix", selected: [{ id: "b", label: "B" }] },
-			{ question_id: "libre", selected: [], text: "parce que" },
+			{ question_id: "libre", selected: [], text: "because" },
 		]);
 		expect((await store.get(LOCAL_USER_ID, session.id))?.deliveredAt).not.toBeNull();
 	});
@@ -153,12 +183,12 @@ describe("ask_user", () => {
 		await waitForSession();
 		const session = (await store.listOpen(LOCAL_USER_ID))[0]!;
 		await store.submit(LOCAL_USER_ID, session.id, {
-			choix: { selected: ["b"], text: "", notes: { b: "seulement pour le module X" } },
+			choix: { selected: ["b"], text: "", notes: { b: "only for module X" } },
 			libre: { selected: [], text: "ok" },
 		});
 		const { json } = await pending;
 		expect(json.answers).toMatchObject([
-			{ question_id: "choix", selected: [{ id: "b", label: "B", note: "seulement pour le module X" }] },
+			{ question_id: "choix", selected: [{ id: "b", label: "B", note: "only for module X" }] },
 			{ question_id: "libre" },
 		]);
 	});
@@ -166,8 +196,8 @@ describe("ask_user", () => {
 	it("relays a decline with its reason", async () => {
 		const pending = call("ask_user", { title: "T", questions, wait_seconds: 5 });
 		await waitForSession();
-		await store.decline(LOCAL_USER_ID, (await store.listOpen(LOCAL_USER_ID))[0]!.id, "pas maintenant");
-		expect((await pending).json).toMatchObject({ status: "declined", reason: "pas maintenant" });
+		await store.decline(LOCAL_USER_ID, (await store.listOpen(LOCAL_USER_ID))[0]!.id, "not now");
+		expect((await pending).json).toMatchObject({ status: "declined", reason: "not now" });
 	});
 
 	it("rejects duplicate question ids", async () => {
@@ -184,19 +214,75 @@ describe("ask_user", () => {
 	});
 });
 
+describe("get_session", () => {
+	it("describes the current questions without waiting, the draft or the answers", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		await store.saveDraft(LOCAL_USER_ID, id, { libre: { selected: [], text: "secret draft" } });
+		const response = await call("get_session", { session_id: id });
+		expect(response.json).toMatchObject({ session_id: id, status: "pending", title: "T", revision: 0 });
+		expect(response.json.questions.map((q: { id: string }) => q.id)).toEqual(["choix", "libre"]);
+		expect(response.json.url).toContain(`/s/${id}`);
+		expect(response.text).not.toContain("secret draft");
+	});
+
+	it("still describes a closed session, and rejects an unknown one", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		await store.decline(LOCAL_USER_ID, id, "no");
+		expect((await call("get_session", { session_id: id })).json.status).toBe("declined");
+		const unknown = await call("get_session", { session_id: "00000000-0000-4000-8000-000000000000" });
+		expect(unknown.isError).toBe(true);
+	});
+});
+
 describe("update_questions", () => {
 	it("modifies a pending session and increments the revision", async () => {
 		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
 		const id = first.json.session_id as string;
+		expect(first.json.revision).toBe(0);
 		const edited = await call("update_questions", {
 			session_id: id,
 			title: "T2",
-			questions: [textQuestion({ prompt: "Reformulée" })],
+			questions: [textQuestion({ prompt: "Reworded" })],
 			wait_seconds: 0,
 		});
-		expect(edited.json).toMatchObject({ status: "pending", session_id: id });
+		expect(edited.json).toMatchObject({ status: "pending", session_id: id, revision: 1 });
 		expect(await store.get(LOCAL_USER_ID, id)).toMatchObject({ title: "T2", revision: 1 });
-		expect((await store.get(LOCAL_USER_ID, id))?.questions[0]?.prompt).toBe("Reformulée");
+		expect((await store.get(LOCAL_USER_ID, id))?.questions[1]?.prompt).toBe("Reworded");
+	});
+
+	it("leaves the questions it does not mention, and adds new ones after after_id", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		await call("update_questions", {
+			session_id: id,
+			questions: [textQuestion({ id: "extra" })],
+			after_id: "choix",
+			wait_seconds: 0,
+		});
+		expect((await store.get(LOCAL_USER_ID, id))?.questions.map((q) => q.id)).toEqual(["choix", "extra", "libre"]);
+	});
+
+	it("refuses an edit based on a stale revision and points to get_session", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		await call("update_questions", { session_id: id, title: "T2", wait_seconds: 0 });
+		const stale = await call("update_questions", {
+			session_id: id,
+			title: "T3",
+			expected_revision: 0,
+			wait_seconds: 0,
+		});
+		expect(stale.isError).toBe(true);
+		expect(stale.text).toContain("get_session");
+		expect((await store.get(LOCAL_USER_ID, id))?.title).toBe("T2");
+	});
+
+	it("refuses a call with neither title nor questions", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const response = await call("update_questions", { session_id: first.json.session_id, wait_seconds: 0 });
+		expect(response.isError).toBe(true);
 	});
 
 	it("announces nothing to tabs: only the page of the session concerned updates", async () => {
@@ -215,7 +301,10 @@ describe("update_questions", () => {
 		const id = first.json.session_id as string;
 		const pending = call("update_questions", { session_id: id, questions: [textQuestion()], wait_seconds: 5 });
 		await waitForRevision(id, 1);
-		await store.submit(LOCAL_USER_ID, id, { libre: { selected: [], text: "ok" } });
+		await store.submit(LOCAL_USER_ID, id, {
+			choix: { selected: ["a"], text: "" },
+			libre: { selected: [], text: "ok" },
+		});
 		expect((await pending).json.status).toBe("answered");
 	});
 
@@ -242,6 +331,44 @@ describe("update_questions", () => {
 			wait_seconds: 0,
 		});
 		expect(response.isError).toBe(true);
+	});
+});
+
+describe("remove_questions", () => {
+	it("removes the questions and increments the revision", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		const removed = await call("remove_questions", {
+			session_id: id,
+			question_ids: ["libre"],
+			expected_revision: 0,
+			wait_seconds: 0,
+		});
+		expect(removed.json).toMatchObject({ status: "pending", session_id: id, revision: 1 });
+		expect((await store.get(LOCAL_USER_ID, id))?.questions.map((q) => q.id)).toEqual(["choix"]);
+	});
+
+	it("refuses to remove an unknown question or the last ones, and a stale revision", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		for (const args of [
+			{ question_ids: ["ghost"] },
+			{ question_ids: ["choix", "libre"] },
+			{ question_ids: ["libre"], expected_revision: 5 },
+		]) {
+			const response = await call("remove_questions", { session_id: id, wait_seconds: 0, ...args });
+			expect(response.isError).toBe(true);
+		}
+		expect((await store.get(LOCAL_USER_ID, id))?.questions).toHaveLength(2);
+	});
+
+	it("refuses to edit an already closed session and points to get_answers", async () => {
+		const first = await call("ask_user", { title: "T", questions, wait_seconds: 0 });
+		const id = first.json.session_id as string;
+		await store.decline(LOCAL_USER_ID, id, "no");
+		const response = await call("remove_questions", { session_id: id, question_ids: ["libre"], wait_seconds: 0 });
+		expect(response.isError).toBe(true);
+		expect(response.text).toContain("get_answers");
 	});
 });
 
